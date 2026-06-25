@@ -1,0 +1,59 @@
+from sqlalchemy import Column, Integer, String, Date, Time, Text, ForeignKey, JSON
+from sqlalchemy.orm import relationship
+from .database import Base
+
+class Evenement(Base):
+    __tablename__ = "evenements"
+
+    id = Column(Integer, primary_key=True, index=True)
+    nom = Column(String, nullable=False)
+    date = Column(Date, nullable=False)
+    heure = Column(Time, nullable=False)
+    lieu = Column(String, nullable=False)
+    prix = Column(Integer, nullable=False)
+    jauge_max = Column(Integer, nullable=False)
+    description_ambiance = Column(Text, nullable=True)
+    url_affiche = Column(String, nullable=True)
+    telephone_organisateur = Column(String, nullable=False)
+
+    liens_acces = relationship("LienAcces", back_populates="evenement", cascade="all, delete-orphan")
+    tickets = relationship("Ticket", back_populates="evenement", cascade="all, delete-orphan")
+    avis = relationship("Avis", back_populates="evenement", cascade="all, delete-orphan")
+
+class LienAcces(Base):
+    __tablename__ = "liens_acces"
+
+    id = Column(Integer, primary_key=True, index=True)
+    evenement_id = Column(Integer, ForeignKey("evenements.id", ondelete="CASCADE"), nullable=False)
+    token_public = Column(String, unique=True, index=True, nullable=False)
+    token_admin = Column(String, unique=True, index=True, nullable=False)
+    token_portier = Column(String, unique=True, index=True, nullable=False)
+
+    evenement = relationship("Evenement", back_populates="liens_acces")
+
+class Ticket(Base):
+    __tablename__ = "tickets"
+
+    id = Column(Integer, primary_key=True, index=True)
+    evenement_id = Column(Integer, ForeignKey("evenements.id", ondelete="CASCADE"), nullable=False)
+    nom_acheteur = Column(String, nullable=False)
+    prenom_acheteur = Column(String, nullable=False)
+    telephone_acheteur = Column(String, nullable=False)
+    url_selfie = Column(String, nullable=True)
+    suggestion_chanson = Column(String, nullable=True)
+    options_ajoutees = Column(JSON, nullable=True)
+    statut = Column(String, default="attente_vip", nullable=False) # attente_vip, valide, scanne, boisson_recuperee
+
+    evenement = relationship("Evenement", back_populates="tickets")
+
+class Avis(Base):
+    __tablename__ = "avis"
+
+    id = Column(Integer, primary_key=True, index=True)
+    evenement_id = Column(Integer, ForeignKey("evenements.id", ondelete="CASCADE"), nullable=False)
+    telephone_organisateur = Column(String, index=True, nullable=False)
+    note = Column(Integer, nullable=False) # 1 à 5
+    badges_rapides = Column(JSON, nullable=True)
+    commentaire = Column(Text, nullable=True)
+
+    evenement = relationship("Evenement", back_populates="avis")
