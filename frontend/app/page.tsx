@@ -3,7 +3,24 @@
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { gsap } from "gsap";
-import { Copy, CheckCircle2, ArrowRight, Phone, Upload } from "lucide-react";
+import { 
+  Copy, 
+  CheckCircle2, 
+  ArrowRight, 
+  Phone, 
+  Upload, 
+  Flame, 
+  MapPin, 
+  Calendar, 
+  Sparkles, 
+  Shirt, 
+  Users, 
+  Tag, 
+  Clock, 
+  Moon, 
+  Zap, 
+  Info 
+} from "lucide-react";
 
 export default function Home() {
   const router = useRouter();
@@ -31,6 +48,10 @@ export default function Home() {
   const [showTimeModal, setShowTimeModal] = useState(false);
   const [showPriceModal, setShowPriceModal] = useState(false);
   const [showPhoneModal, setShowPhoneModal] = useState(false);
+
+  // Dresscode states
+  const [showDresscode, setShowDresscode] = useState(false);
+  const dresscodeRef = useRef<HTMLDivElement>(null);
 
   // Date limit: Min is today
   const [todayStr, setTodayStr] = useState("");
@@ -165,8 +186,8 @@ export default function Home() {
     // Slide out current panel
     gsap.to(currentPanel, {
       xPercent: isForward ? -100 : 100,
-      duration: 0.5,
-      ease: "power2.inOut",
+      duration: 0.4, // Accelerated liquid slide transitions
+      ease: "power2.out",
       onComplete: () => {
         gsap.set(currentPanel, { display: "none" });
       }
@@ -175,9 +196,19 @@ export default function Home() {
     // Slide in target panel
     gsap.to(targetPanel, {
       xPercent: 0,
-      duration: 0.5,
-      ease: "power2.inOut",
+      duration: 0.4,
+      ease: "power2.out",
     });
+
+    // Stagger Entrance for contents inside target panel
+    const staggerElements = targetPanel.querySelectorAll(".stagger-item");
+    if (staggerElements.length > 0) {
+      gsap.fromTo(
+        staggerElements,
+        { y: 20, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.4, stagger: 0.08, ease: "power2.out" }
+      );
+    }
   };
 
   const validateStep1 = () => {
@@ -268,6 +299,7 @@ export default function Home() {
     const prix = (form.querySelector('input[name="prix"]') as HTMLInputElement)?.value || "0";
     const jauge = (form.querySelector('input[name="jauge_max"]') as HTMLInputElement)?.value || "";
     const desc = (form.querySelector('textarea[name="description_ambiance"]') as HTMLInputElement)?.value || "";
+    const dresscode = (form.querySelector('input[name="dresscode"]') as HTMLInputElement)?.value || "";
 
     setRecapData({ 
       nom, 
@@ -281,6 +313,7 @@ export default function Home() {
       jauge, 
       wave: "+225 " + phoneVal, 
       desc,
+      dresscode,
       previewUrl 
     });
   };
@@ -396,7 +429,8 @@ export default function Home() {
       lieu: finalLieu,
       prix: parseInt(formData.get("prix") as string, 10),
       jauge_max: parseInt(formData.get("jauge_max") as string, 10),
-      description_ambiance: formData.get("description_ambiance"),
+      description_ambiance: formData.get("description_ambiance") + 
+        (formData.get("dresscode") ? ` [Dresscode: ${formData.get("dresscode")}]` : ""),
       telephone_organisateur: waveNum,
       numero_wave: waveNum,
     };
@@ -446,6 +480,80 @@ export default function Home() {
     setTimeout(() => setCopied(null), 2000);
   };
 
+  // GSAP micro-animations for input focus/blur glows
+  const handleInputFocus = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    gsap.to(e.target, {
+      boxShadow: "0 0 15px rgba(132, 204, 22, 0.4)",
+      borderColor: "#84CC16",
+      duration: 0.3,
+      ease: "power2.out",
+    });
+  };
+
+  const handleInputBlur = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    gsap.to(e.target, {
+      boxShadow: "0 0 0px rgba(132, 204, 22, 0)",
+      borderColor: "rgba(255, 255, 255, 0.2)",
+      duration: 0.3,
+      ease: "power2.out",
+    });
+  };
+
+  // GSAP Magnetic button pull effect
+  const handleButtonMouseMove = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const button = e.currentTarget;
+    const rect = button.getBoundingClientRect();
+    const x = e.clientX - rect.left - rect.width / 2;
+    const y = e.clientY - rect.top - rect.height / 2;
+    gsap.to(button, {
+      x: x * 0.25,
+      y: y * 0.25,
+      scale: 1.03,
+      boxShadow: "0 0 25px rgba(132, 204, 22, 0.6)",
+      duration: 0.2,
+      ease: "power2.out"
+    });
+  };
+
+  const handleButtonMouseLeave = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const button = e.currentTarget;
+    gsap.to(button, {
+      x: 0,
+      y: 0,
+      scale: 1,
+      boxShadow: "0 0 20px rgba(132, 204, 22, 0.3)",
+      duration: 0.3,
+      ease: "power2.out"
+    });
+  };
+
+  // Toggle reveal for Dresscode
+  const toggleDresscodeReveal = () => {
+    if (!showDresscode) {
+      setShowDresscode(true);
+      setTimeout(() => {
+        if (dresscodeRef.current) {
+          gsap.fromTo(
+            dresscodeRef.current,
+            { height: 0, opacity: 0, scaleY: 0.8 },
+            { height: "auto", opacity: 1, scaleY: 1, duration: 0.3, ease: "power2.out" }
+          );
+        }
+      }, 10);
+    } else {
+      if (dresscodeRef.current) {
+        gsap.to(dresscodeRef.current, {
+          height: 0,
+          opacity: 0,
+          scaleY: 0.8,
+          duration: 0.3,
+          ease: "power2.inOut",
+          onComplete: () => setShowDresscode(false),
+        });
+      }
+    }
+  };
+
   return (
     <>
       {showSplash && (
@@ -468,7 +576,10 @@ export default function Home() {
       {showTimeModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
           <div className="glass rounded-3xl p-6 max-w-sm w-full border border-white/10 text-center space-y-4">
-            <h3 className="text-lg font-display font-black text-[#84CC16] uppercase">Fin au petit matin 🌙</h3>
+            <div className="mx-auto w-12 h-12 rounded-full bg-[#84CC16]/10 flex items-center justify-center">
+              <Moon className="h-6 w-6 text-[#84CC16]" />
+            </div>
+            <h3 className="text-lg font-display font-black text-[#84CC16] uppercase">Fin au petit matin</h3>
             <p className="text-xs text-gray-300">
               Les horaires indiquent une fin au petit matin. L'événement se termine-t-il bien le lendemain ?
             </p>
@@ -502,6 +613,9 @@ export default function Home() {
       {showPriceModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
           <div className="glass rounded-3xl p-6 max-w-sm w-full border border-white/10 text-center space-y-4">
+            <div className="mx-auto w-12 h-12 rounded-full bg-[#84CC16]/10 flex items-center justify-center">
+              <Tag className="h-6 w-6 text-[#84CC16]" />
+            </div>
             <h3 className="text-lg font-display font-black text-[#84CC16] uppercase">Confirmation</h3>
             <p className="text-xs text-gray-300">
               Confirmes-tu que le prix du ticket est de <strong className="text-white text-sm">{(formRef.current?.querySelector('input[name="prix"]') as HTMLInputElement)?.value || 0} FCFA</strong> pour une jauge maximale de <strong className="text-white text-sm">{(formRef.current?.querySelector('input[name="jauge_max"]') as HTMLInputElement)?.value || 0} places</strong> ?
@@ -535,6 +649,9 @@ export default function Home() {
       {showPhoneModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
           <div className="glass rounded-3xl p-6 max-w-sm w-full border border-white/10 text-center space-y-4">
+            <div className="mx-auto w-12 h-12 rounded-full bg-[#84CC16]/10 flex items-center justify-center">
+              <Phone className="h-6 w-6 text-[#84CC16]" />
+            </div>
             <h3 className="text-lg font-display font-black text-[#84CC16] uppercase">Vérification de Réception</h3>
             <p className="text-xs text-gray-300">
               Confirmes-tu que les revenus seront envoyés sur le compte associé au numéro <strong className="text-white text-sm font-mono">+225 {phoneVal}</strong> ?
@@ -604,24 +721,31 @@ export default function Home() {
                   style={{ display: "flex" }}
                 >
                   <div className="flex flex-col items-center justify-center flex-1 py-10">
-                    <h2 className="text-2xl font-display font-black text-[#84CC16] mb-6 text-center uppercase tracking-tight">C'est quoi le nom de la Vibe ?</h2>
+                    <div className="mx-auto w-12 h-12 rounded-full bg-[#84CC16]/10 flex items-center justify-center mb-4 stagger-item">
+                      <Flame className="h-6 w-6 text-[#84CC16]" />
+                    </div>
+                    <h2 className="text-2xl font-display font-black text-[#84CC16] mb-6 text-center uppercase tracking-tight stagger-item">C'est quoi le nom de la Vibe ?</h2>
                     <input 
                       required 
                       name="nom" 
                       type="text" 
                       autoFocus
-                      className="w-full bg-transparent border-b-2 border-white/20 text-3xl font-display font-bold py-4 text-center focus:outline-none focus:border-[#84CC16] text-white placeholder-white/5 uppercase transition-all tracking-tighter" 
+                      onFocus={handleInputFocus}
+                      onBlur={handleInputBlur}
+                      className="stagger-item w-full bg-transparent border-b-2 border-white/20 text-3xl font-display font-bold py-4 text-center focus:outline-none focus:border-[#84CC16] text-white placeholder-white/5 uppercase transition-all tracking-tighter" 
                       placeholder="EX: NEON NIGHTS" 
                     />
                   </div>
 
-                  <div className="pt-4">
+                  <div className="pt-4 stagger-item">
                     <button 
                       type="button"
                       onClick={handleNext}
-                      className="w-full bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:shadow-[0_0_25px_rgba(132,204,22,0.5)] border-0"
+                      onMouseMove={handleButtonMouseMove}
+                      onMouseLeave={handleButtonMouseLeave}
+                      className="w-full bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group border-0 text-sm"
                     >
-                      On valide 🚀
+                      On valide <Sparkles className="h-4 w-4 shrink-0" />
                     </button>
                   </div>
                 </div>
@@ -633,12 +757,23 @@ export default function Home() {
                   style={{ display: "none" }}
                 >
                   <div className="space-y-4 flex-1 flex flex-col justify-center relative">
-                    <h2 className="text-xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight">Le Spot & Timing</h2>
+                    <div className="mx-auto w-12 h-12 rounded-full bg-[#84CC16]/10 flex items-center justify-center mb-1 stagger-item">
+                      <MapPin className="h-6 w-6 text-[#84CC16]" />
+                    </div>
+                    <h2 className="text-xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight stagger-item">Le Spot & Timing</h2>
                     
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-3 gap-2 stagger-item">
                       <div className="col-span-1">
                         <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Date</label>
-                        <input required name="date" type="date" min={todayStr} className="step-2-input w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all [color-scheme:dark] text-xs rounded-lg" />
+                        <input 
+                          required 
+                          name="date" 
+                          type="date" 
+                          min={todayStr} 
+                          onFocus={handleInputFocus}
+                          onBlur={handleInputBlur}
+                          className="step-2-input w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all [color-scheme:dark] text-xs rounded-lg" 
+                        />
                       </div>
                       <div className="col-span-1">
                         <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Début</label>
@@ -647,6 +782,8 @@ export default function Home() {
                           name="heure" 
                           type="time" 
                           value={heureDebut}
+                          onFocus={handleInputFocus}
+                          onBlur={handleInputBlur}
                           onChange={(e) => setHeureDebut(e.target.value)}
                           className="step-2-input w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all [color-scheme:dark] text-xs rounded-lg" 
                         />
@@ -657,6 +794,8 @@ export default function Home() {
                           name="heure_fin" 
                           type="time" 
                           value={heureFin}
+                          onFocus={handleInputFocus}
+                          onBlur={handleInputBlur}
                           onChange={(e) => setHeureFin(e.target.value)}
                           className="w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all [color-scheme:dark] text-xs rounded-lg" 
                         />
@@ -665,7 +804,7 @@ export default function Home() {
 
                     {/* Nuits Blanches check */}
                     {heureDebut && heureFin && heureFin < heureDebut && (
-                      <div className="flex items-center gap-2 mt-1 px-3 py-2 rounded-lg bg-[#F43F5E]/10 border border-[#F43F5E]/20 text-[10px] text-[#F43F5E] animate-pulse">
+                      <div className="flex items-center gap-2 mt-1 px-3 py-2 rounded-lg bg-[#F43F5E]/10 border border-[#F43F5E]/20 text-[10px] text-[#F43F5E] animate-pulse stagger-item">
                         <input 
                           type="checkbox" 
                           id="lendemain" 
@@ -677,7 +816,7 @@ export default function Home() {
                       </div>
                     )}
 
-                    <div className="relative">
+                    <div className="relative stagger-item">
                       <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Lieu de la Vibe</label>
                       <div className="relative">
                         <input 
@@ -689,7 +828,11 @@ export default function Home() {
                             setLieuVal(e.target.value);
                             setShowSuggestions(true);
                           }}
-                          onFocus={() => setShowSuggestions(true)}
+                          onFocus={(e) => {
+                            setShowSuggestions(true);
+                            handleInputFocus(e);
+                          }}
+                          onBlur={handleInputBlur}
                           className="step-2-input w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" 
                           placeholder="Chercher un lieu..." 
                         />
@@ -731,13 +874,20 @@ export default function Home() {
                       </div>
                     </div>
 
-                    <div>
+                    <div className="stagger-item">
                       <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Complément d'adresse</label>
-                      <input name="complement_adresse" type="text" className="w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" placeholder="Ex: En face de la pharmacie..." />
+                      <input 
+                        name="complement_adresse" 
+                        type="text" 
+                        onFocus={handleInputFocus}
+                        onBlur={handleInputBlur}
+                        className="w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" 
+                        placeholder="Ex: En face de la pharmacie..." 
+                      />
                     </div>
                   </div>
 
-                  <div className="pt-4 flex gap-4">
+                  <div className="pt-4 flex gap-4 stagger-item">
                     <button 
                       type="button" 
                       onClick={handlePrev} 
@@ -748,9 +898,11 @@ export default function Home() {
                     <button 
                       type="button"
                       onClick={handleNext}
-                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:shadow-[0_0_25px_rgba(132,204,22,0.5)] border-0 text-xs"
+                      onMouseMove={handleButtonMouseMove}
+                      onMouseLeave={handleButtonMouseLeave}
+                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group border-0 text-xs"
                     >
-                      On valide 🚀
+                      On valide <Sparkles className="h-4 w-4 shrink-0" />
                     </button>
                   </div>
                 </div>
@@ -762,9 +914,12 @@ export default function Home() {
                   style={{ display: "none" }}
                 >
                   <div className="space-y-6 flex-1 flex flex-col justify-center">
-                    <h2 className="text-xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight">Le Prix & Le Flex</h2>
+                    <div className="mx-auto w-12 h-12 rounded-full bg-[#84CC16]/10 flex items-center justify-center mb-1 stagger-item">
+                      <Tag className="h-6 w-6 text-[#84CC16]" />
+                    </div>
+                    <h2 className="text-xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight stagger-item">Le Prix & Le Flex</h2>
                     
-                    <div>
+                    <div className="stagger-item">
                       <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Prix du ticket (FCFA)</label>
                       <input 
                         required 
@@ -774,6 +929,8 @@ export default function Home() {
                         step="1"
                         onKeyDown={blockInvalidNumberChars}
                         onChange={sanitizeNumberInput}
+                        onFocus={handleInputFocus}
+                        onBlur={handleInputBlur}
                         className="step-3-input w-full bg-white/5 border-b border-white/20 py-3 px-4 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" 
                         placeholder="Saisir le prix ou choisir..." 
                       />
@@ -798,7 +955,7 @@ export default function Home() {
                       </div>
                     </div>
 
-                    <div>
+                    <div className="stagger-item">
                       <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Jauge Maximale (Nombre de places)</label>
                       <input 
                         required 
@@ -808,13 +965,15 @@ export default function Home() {
                         step="1"
                         onKeyDown={blockInvalidNumberChars}
                         onChange={sanitizeNumberInput}
+                        onFocus={handleInputFocus}
+                        onBlur={handleInputBlur}
                         className="step-3-input w-full bg-white/5 border-b border-white/20 py-3 px-4 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" 
                         placeholder="Ex: 100, 250..." 
                       />
                     </div>
                   </div>
 
-                  <div className="pt-4 flex gap-4">
+                  <div className="pt-4 flex gap-4 stagger-item">
                     <button 
                       type="button" 
                       onClick={handlePrev} 
@@ -825,9 +984,11 @@ export default function Home() {
                     <button 
                       type="button"
                       onClick={handleNext}
-                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:shadow-[0_0_25px_rgba(132,204,22,0.5)] border-0 text-xs"
+                      onMouseMove={handleButtonMouseMove}
+                      onMouseLeave={handleButtonMouseLeave}
+                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group border-0 text-xs"
                     >
-                      On valide 🚀
+                      On valide <Sparkles className="h-4 w-4 shrink-0" />
                     </button>
                   </div>
                 </div>
@@ -838,10 +999,13 @@ export default function Home() {
                   className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between"
                   style={{ display: "none" }}
                 >
-                  <div className="space-y-6 flex-1 flex flex-col justify-center">
-                    <h2 className="text-xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight">L'Affiche & Organisateur</h2>
+                  <div className="space-y-4 flex-1 flex flex-col justify-center">
+                    <div className="mx-auto w-10 h-10 rounded-full bg-[#84CC16]/10 flex items-center justify-center stagger-item">
+                      <Sparkles className="h-5 w-5 text-[#84CC16]" />
+                    </div>
+                    <h2 className="text-xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight stagger-item">L'Affiche & Organisateur</h2>
                     
-                    <div className="flex gap-4 items-center">
+                    <div className="flex gap-4 items-center stagger-item">
                       {/* Interactive 9:16 Portrait Upload box */}
                       <div className="flex flex-col items-center">
                         <label className="block text-[10px] font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Affiche (9:16)</label>
@@ -855,7 +1019,7 @@ export default function Home() {
                         />
                         
                         {previewUrl ? (
-                          <div className="w-[70px] aspect-[9/16] rounded-xl relative overflow-hidden group border border-white/10">
+                          <div className="w-[60px] aspect-[9/16] rounded-xl relative overflow-hidden group border border-white/10">
                             <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
                             <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                               <button 
@@ -865,7 +1029,7 @@ export default function Home() {
                                   setPreviewUrl(null);
                                   if (fileInputRef.current) fileInputRef.current.value = "";
                                 }} 
-                                className="text-[9px] bg-red-500 text-white px-1.5 py-0.5 rounded hover:bg-red-600 transition-colors border-0 font-bold"
+                                className="text-[8px] bg-red-500 text-white px-1.5 py-0.5 rounded hover:bg-red-600 transition-colors border-0 font-bold"
                               >
                                 Retirer
                               </button>
@@ -877,7 +1041,7 @@ export default function Home() {
                             onDragOver={handleDragOver}
                             onDragLeave={handleDragLeave}
                             onDrop={handleDrop}
-                            className={`w-[70px] aspect-[9/16] border border-dashed rounded-xl flex flex-col items-center justify-center transition-colors cursor-pointer bg-white/5 relative overflow-hidden ${
+                            className={`w-[60px] aspect-[9/16] border border-dashed rounded-xl flex flex-col items-center justify-center transition-colors cursor-pointer bg-white/5 relative overflow-hidden ${
                               isDragOver ? 'border-[#84CC16] bg-[#84CC16]/5' : 'border-white/20 hover:border-[#84CC16]'
                             }`}
                           >
@@ -889,12 +1053,53 @@ export default function Home() {
 
                       {/* Description / Mood */}
                       <div className="flex-1">
-                        <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Le mood de la soirée ? 🔥</label>
-                        <textarea name="description_ambiance" rows={3} className="w-full bg-white/5 border border-white/10 rounded-xl py-2 px-3 text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-[#84CC16] focus:border-transparent transition-all resize-none text-xs" placeholder="Ex: Ambiance Afro-Amapiano, Dresscode Blanc..."></textarea>
+                        <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider flex items-center gap-1">
+                          <Flame className="h-3 w-3 text-[#84CC16]" /> Le mood de la soirée ?
+                        </label>
+                        <textarea 
+                          name="description_ambiance" 
+                          rows={2} 
+                          onFocus={handleInputFocus}
+                          onBlur={handleInputBlur}
+                          className="w-full bg-white/5 border border-white/10 rounded-xl py-1.5 px-3 text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-[#84CC16] focus:border-transparent transition-all resize-none text-[11px]" 
+                          placeholder="Ex: Ambiance Afro-Amapiano, Dresscode Blanc..."
+                        />
                       </div>
                     </div>
 
-                    <div>
+                    {/* Dresscode & Info Toggle button */}
+                    <div className="stagger-item">
+                      <button
+                        type="button"
+                        onClick={toggleDresscodeReveal}
+                        className="text-[10px] text-gray-400 hover:text-[#84CC16] font-semibold flex items-center gap-1 transition-colors border-0 bg-transparent py-1"
+                      >
+                        <Info className="h-3 w-3 text-[#84CC16]" />
+                        {showDresscode ? "Masquer le Dresscode" : "Ajouter un dresscode ou des infos ?"}
+                      </button>
+
+                      {/* Revealable Dresscode panel via GSAP */}
+                      {showDresscode && (
+                        <div 
+                          ref={dresscodeRef} 
+                          className="mt-2 origin-top overflow-hidden"
+                        >
+                          <label className="block text-[10px] font-semibold text-gray-400 mb-1.5 uppercase tracking-wider flex items-center gap-1">
+                            <Shirt className="h-3 w-3 text-[#84CC16]" /> Le Dresscode ?
+                          </label>
+                          <input 
+                            name="dresscode" 
+                            type="text" 
+                            onFocus={handleInputFocus}
+                            onBlur={handleInputBlur}
+                            className="w-full bg-white/5 border-b border-white/20 py-2 px-3 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" 
+                            placeholder="Ex: Chic & Glamour, Tout en blanc, etc." 
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="stagger-item">
                       <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Numéro Wave de réception</label>
                       
                       {/* Fixed prefix visual field */}
@@ -909,6 +1114,8 @@ export default function Home() {
                           type="tel" 
                           value={phoneVal}
                           onChange={handlePhoneChange}
+                          onFocus={handleInputFocus}
+                          onBlur={handleInputBlur}
                           className="flex-1 bg-transparent py-3 text-white placeholder-gray-500 focus:outline-none text-xs font-mono" 
                           placeholder="07 00 00 00 00" 
                         />
@@ -916,7 +1123,7 @@ export default function Home() {
                     </div>
                   </div>
 
-                  <div className="pt-4 flex gap-4">
+                  <div className="pt-4 flex gap-4 stagger-item">
                     <button 
                       type="button" 
                       onClick={handlePrev} 
@@ -927,9 +1134,11 @@ export default function Home() {
                     <button 
                       type="button"
                       onClick={handleNext}
-                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:shadow-[0_0_25px_rgba(132,204,22,0.5)] border-0 text-xs"
+                      onMouseMove={handleButtonMouseMove}
+                      onMouseLeave={handleButtonMouseLeave}
+                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group border-0 text-xs"
                     >
-                      On valide 🚀
+                      On valide <Sparkles className="h-4 w-4 shrink-0" />
                     </button>
                   </div>
                 </div>
@@ -941,10 +1150,10 @@ export default function Home() {
                   style={{ display: "none" }}
                 >
                   <div className="space-y-4 flex-1 flex flex-col justify-center">
-                    <h2 className="text-xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight">Récapitulatif de la Vibe</h2>
+                    <h2 className="text-xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight stagger-item">Récapitulatif de la Vibe</h2>
                     
                     {/* The Ticket card */}
-                    <div className="relative border border-white/10 rounded-2xl bg-black/40 overflow-hidden flex flex-col shadow-2xl">
+                    <div className="stagger-item relative border border-white/10 rounded-2xl bg-black/40 overflow-hidden flex flex-col shadow-2xl">
                       {/* Glow indicator at side */}
                       <div className="absolute top-0 bottom-0 left-0 w-1.5 bg-[#84CC16]" />
 
@@ -963,13 +1172,13 @@ export default function Home() {
                         {/* Date & Time */}
                         <div className="grid grid-cols-2 gap-2 text-xs">
                           <div>
-                            <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Date</span>
+                            <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Calendar className="h-2.5 w-2.5 text-[#84CC16]" /> Date</span>
                             <p className="text-white font-medium">
                               {recapData?.date ? new Date(recapData.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' }) : ""}
                             </p>
                           </div>
                           <div>
-                            <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Timing</span>
+                            <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Clock className="h-2.5 w-2.5 text-[#84CC16]" /> Timing</span>
                             <p className="text-white font-medium">
                               {recapData?.heure} {recapData?.heure_fin ? `à ${recapData.heure_fin}${recapData.seTermineLendemain ? ' (le lendemain)' : ''}` : ""}
                             </p>
@@ -978,7 +1187,7 @@ export default function Home() {
 
                         {/* Lieu */}
                         <div className="text-xs">
-                          <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Lieu</span>
+                          <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><MapPin className="h-2.5 w-2.5 text-[#84CC16]" /> Lieu</span>
                           <p className="text-white font-medium truncate">{recapData?.lieu}</p>
                           {recapData?.complement && (
                             <p className="text-gray-400 italic text-[10px] mt-0.5">{recapData.complement}</p>
@@ -988,20 +1197,30 @@ export default function Home() {
                         {/* Price & Max seats */}
                         <div className="grid grid-cols-2 gap-2 text-xs border-t border-white/5 pt-2">
                           <div>
-                            <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Prix</span>
+                            <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Tag className="h-2.5 w-2.5 text-[#84CC16]" /> Prix</span>
                             <p className="text-[#84CC16] font-bold">
                               {recapData?.prix === "0" || !recapData?.prix ? "GRATUIT" : `${recapData?.prix} FCFA`}
                             </p>
                           </div>
                           <div>
-                            <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Jauge Max</span>
+                            <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Users className="h-2.5 w-2.5 text-[#84CC16]" /> Jauge Max</span>
                             <p className="text-white font-bold">{recapData?.jauge} places</p>
                           </div>
                         </div>
+
+                        {/* Dresscode inside Recap */}
+                        {recapData?.dresscode && (
+                          <div className="text-xs border-t border-white/5 pt-2 flex items-center gap-1.5">
+                            <Shirt className="h-3.5 w-3.5 text-[#84CC16] shrink-0" />
+                            <p className="text-gray-300 truncate">
+                              <span className="text-[9px] text-gray-500 font-bold uppercase tracking-wider">Dresscode:</span> {recapData.dresscode}
+                            </p>
+                          </div>
+                        )}
                         
                         {/* Wave Number */}
                         <div className="text-xs">
-                          <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Wave de Réception</span>
+                          <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Phone className="h-2.5 w-2.5 text-[#84CC16]" /> Wave de Réception</span>
                           <p className="text-gray-300 font-mono font-medium">{recapData?.wave}</p>
                         </div>
                       </div>
@@ -1014,15 +1233,15 @@ export default function Home() {
 
                       {/* Tear-off section */}
                       <div className="p-3 bg-white/5 text-center text-[10px] text-gray-400 flex flex-col justify-center items-center">
-                        <span className="uppercase tracking-widest font-bold text-gray-500 mb-1">Le Mood</span>
+                        <span className="uppercase tracking-widest font-bold text-gray-500 mb-1 flex items-center gap-0.5"><Flame className="h-2.5 w-2.5 text-[#84CC16]" /> Le Mood</span>
                         <p className="italic text-gray-300 text-center max-w-[200px] truncate">
-                          {recapData?.desc || "Zéro friction. Que de la vibe. 🔥"}
+                          {recapData?.desc || "Zéro friction. Que de la vibe."}
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="pt-4 flex gap-4">
+                  <div className="pt-4 flex gap-4 stagger-item">
                     <button 
                       type="button" 
                       onClick={handlePrev} 
@@ -1033,9 +1252,11 @@ export default function Home() {
                     <button 
                       disabled={loading} 
                       type="submit" 
-                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:shadow-[0_0_25px_rgba(132,204,22,0.5)] border-0 text-xs disabled:opacity-50"
+                      onMouseMove={handleButtonMouseMove}
+                      onMouseLeave={handleButtonMouseLeave}
+                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group border-0 text-xs disabled:opacity-50"
                     >
-                      {loading ? "Lancement..." : "Envoie la Vibe ⚡"}
+                      {loading ? "Lancement..." : "Envoie la Vibe"} <Zap className="h-4 w-4 text-black shrink-0" />
                     </button>
                   </div>
                 </div>
