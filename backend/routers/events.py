@@ -57,3 +57,137 @@ def recover_admin_token(telephone: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Liens d'accès introuvables")
         
     return {"token_admin": lien.token_admin}
+
+
+@router.get("/public/{token_public}", response_model=schemas.PublicEventDetails)
+def get_public_event(token_public: str, db: Session = Depends(get_db)):
+    lien = db.query(models.LienAcces).filter(models.LienAcces.token_public == token_public).first()
+    if not lien:
+        raise HTTPException(status_code=404, detail="Événement introuvable")
+
+    evenement = db.query(models.Evenement).filter(models.Evenement.id == lien.evenement_id).first()
+    if not evenement:
+        raise HTTPException(status_code=404, detail="Événement introuvable")
+
+    tickets_sold = db.query(models.Ticket).filter(
+        models.Ticket.evenement_id == evenement.id,
+        models.Ticket.statut.in_(["paid", "valide", "scanned", "boisson_recuperee"])
+    ).count()
+
+    tickets_remaining = max(0, evenement.jauge_max - tickets_sold)
+
+    return {
+        "nom": evenement.nom,
+        "date": evenement.date,
+        "heure": evenement.heure,
+        "lieu": evenement.lieu,
+        "prix": evenement.prix,
+        "jauge_max": evenement.jauge_max,
+        "description_ambiance": evenement.description_ambiance,
+        "url_affiche": evenement.url_affiche,
+        "tickets_sold": tickets_sold,
+        "tickets_remaining": tickets_remaining
+    }
+
+
+@router.post("/{token_public}/buy")
+def buy_ticket(token_public: str, request: schemas.TicketBuyRequest, db: Session = Depends(get_db)):
+    lien = db.query(models.LienAcces).filter(models.LienAcces.token_public == token_public).first()
+    if not lien:
+        raise HTTPException(status_code=404, detail="Événement introuvable")
+
+    evenement = db.query(models.Evenement).filter(models.Evenement.id == lien.evenement_id).first()
+    if not evenement:
+        raise HTTPException(status_code=404, detail="Événement introuvable")
+
+    tickets_sold = db.query(models.Ticket).filter(
+        models.Ticket.evenement_id == evenement.id,
+        models.Ticket.statut.in_(["paid", "valide", "scanned", "boisson_recuperee"])
+    ).count()
+
+    if tickets_sold >= evenement.jauge_max:
+        raise HTTPException(status_code=400, detail="Guichet fermé, plus de places disponibles !")
+
+    # Create Ticket with 'pending' status
+    ref = f"TK-{secrets.token_hex(4).upper()}"
+    db_ticket = models.Ticket(
+        evenement_id=evenement.id,
+        nom_acheteur=request.nom_acheteur,
+        prenom_acheteur=request.prenom_acheteur,
+        telephone_acheteur=request.telephone_acheteur,
+        statut="pending",
+        reference=ref
+    )
+    db.add(db_ticket)
+    db.commit()
+    db.refresh(db_ticket)
+
+    # Return simulated checkout URL
+    return {
+        "reference": ref,
+        "payment_url": f"http://localhost:3000/pay-simulate?reference={ref}&token={token_public}"
+    }
+
+
+@router.post("/webhook/cinetpay")
+def webhook_cinetpay(payload: dict, db: Session = Depends(get_db)):
+    # Payload format: {"transaction_id": "TK-XXXXXX", "status": "SUCCESS"}
+    ref = payload.get("transaction_id")
+    status_str = payload.get("status")
+
+    if not ref:
+        raise HTTPException(status_code=400, detail="Identifiant de transaction manquant")
+
+    ticket = db.query(models.Ticket).filter(models.Ticket.reference == ref).first()
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Ticket introuvable")
+
+    if status_str in ["SUCCESS", "SUCCESSFUL", "paid", "success"]:
+        ticket.statut = "paid"
+        
+        # Generate QR code using python-qrcode
+        import qrcode
+        import io
+        import base64
+        
+        qr = qrcode.QRCode(version=1, box_size=10, border=4)
+        qr.add_data(ref)
+        qr.make(fit=True)
+        img = qr.make_image(fill_color="black", back_color="white")
+        buffered = io.BytesIO()
+        img.save(buffered, format="PNG")
+        img_str = base64.b64encode(buffered.getvalue()).decode("utf-8")
+        
+        ticket.qr_code = f"data:image/png;base64,{img_str}"
+        db.commit()
+        db.refresh(ticket)
+
+    return {"status": "success", "ticket_status": ticket.statut}
+
+
+@router.get("/ticket/{reference}")
+def get_ticket(reference: str, db: Session = Depends(get_db)):
+    ticket = db.query(models.Ticket).filter(models.Ticket.reference == reference).first()
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Ticket introuvable")
+
+    evenement = db.query(models.Evenement).filter(models.Evenement.id == ticket.evenement_id).first()
+    if not evenement:
+        raise HTTPException(status_code=404, detail="Événement introuvable")
+
+    return {
+        "reference": ticket.reference,
+        "nom_acheteur": ticket.nom_acheteur,
+        "prenom_acheteur": ticket.prenom_acheteur,
+        "telephone_acheteur": ticket.telephone_acheteur,
+        "statut": ticket.statut,
+        "qr_code": ticket.qr_code,
+        "evenement": {
+            "nom": evenement.nom,
+            "date": evenement.date,
+            "heure": evenement.heure,
+            "lieu": evenement.lieu,
+            "prix": evenement.prix
+        }
+    }
+

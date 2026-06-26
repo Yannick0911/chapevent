@@ -1,0 +1,634 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { gsap } from "gsap";
+import { 
+  Flame, 
+  MapPin, 
+  Calendar, 
+  Clock, 
+  Tag, 
+  Users, 
+  Phone, 
+  Sparkles, 
+  Zap, 
+  CreditCard, 
+  Download, 
+  CheckCircle2, 
+  ArrowRight,
+  Info,
+  User
+} from "lucide-react";
+
+interface EventDetails {
+  nom: string;
+  date: string;
+  heure: string;
+  lieu: string;
+  prix: number;
+  jauge_max: number;
+  description_ambiance: string | null;
+  url_affiche: string | null;
+  tickets_sold: number;
+  tickets_remaining: number;
+}
+
+interface TicketDetails {
+  reference: string;
+  nom_acheteur: string;
+  prenom_acheteur: string;
+  telephone_acheteur: string;
+  statut: string;
+  qr_code: string | null;
+  evenement: {
+    nom: string;
+    date: string;
+    heure: string;
+    lieu: string;
+    prix: number;
+  };
+}
+
+export default function PublicVibePage() {
+  const params = useParams();
+  const router = useRouter();
+  const token = params.token as string;
+  
+  const containerRef = useRef<HTMLDivElement>(null);
+  const priceRef = useRef<HTMLDivElement>(null);
+  const jaugeBarRef = useRef<HTMLDivElement>(null);
+
+  const [event, setEvent] = useState<EventDetails | null>(null);
+  const [loadingEvent, setLoadingEvent] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Form states
+  const [nom, setNom] = useState("");
+  const [prenom, setPrenom] = useState("");
+  const [phoneVal, setPhoneVal] = useState("");
+  const [buying, setBuying] = useState(false);
+
+  // Simulated payment state
+  const [showPaymentSim, setShowPaymentSim] = useState(false);
+  const [currentReference, setCurrentReference] = useState<string | null>(null);
+  const [simulating, setSimulating] = useState(false);
+
+  // Success ticket receipt state
+  const [ticket, setTicket] = useState<TicketDetails | null>(null);
+
+  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+  // Phone number mask
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    let digits = e.target.value.replace(/\D/g, "");
+    if (digits.length > 10) {
+      digits = digits.slice(0, 10);
+    }
+    const parts = [];
+    for (let i = 0; i < digits.length; i += 2) {
+      parts.push(digits.slice(i, i + 2));
+    }
+    setPhoneVal(parts.join(" "));
+  };
+
+  // Fetch Event details
+  useEffect(() => {
+    async function fetchEvent() {
+      try {
+        const res = await fetch(`${API_URL}/events/public/${token}`);
+        if (!res.ok) {
+          throw new Error("L'événement demandé est introuvable ou fermé.");
+        }
+        const data = await res.json();
+        setEvent(data);
+      } catch (err: any) {
+        setError(err.message || "Impossible de charger la vibe");
+      } finally {
+        setLoadingEvent(false);
+      }
+    }
+    fetchEvent();
+  }, [token, API_URL]);
+
+  // Entrance and FOMO animations
+  useEffect(() => {
+    if (event && containerRef.current) {
+      const q = gsap.utils.selector(containerRef);
+      
+      // Entrance stagger
+      gsap.fromTo(
+        q(".stagger-item"),
+        { y: 30, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.6, stagger: 0.1, ease: "power2.out" }
+      );
+
+      // Heartbeat pulse for Price and Jauge
+      if (priceRef.current) {
+        gsap.to(priceRef.current, {
+          scale: 1.05,
+          textShadow: "0 0 10px rgba(132, 204, 22, 0.6)",
+          duration: 0.8,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut"
+        });
+      }
+
+      if (jaugeBarRef.current) {
+        gsap.to(jaugeBarRef.current, {
+          boxShadow: "0 0 15px rgba(6, 182, 212, 0.8)",
+          duration: 1,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut"
+        });
+      }
+    }
+  }, [event]);
+
+  // Input Focus Glows
+  const handleInputFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    gsap.to(e.target, {
+      boxShadow: "0 0 15px rgba(132, 204, 22, 0.4)",
+      borderColor: "#84CC16",
+      duration: 0.3,
+      ease: "power2.out",
+    });
+  };
+
+  const handleInputBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    gsap.to(e.target, {
+      boxShadow: "0 0 0px rgba(132, 204, 22, 0)",
+      borderColor: "rgba(255, 255, 255, 0.2)",
+      duration: 0.3,
+      ease: "power2.out",
+    });
+  };
+
+  // Magnetic Button Effect
+  const handleButtonMouseMove = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const button = e.currentTarget;
+    const rect = button.getBoundingClientRect();
+    const x = e.clientX - rect.left - rect.width / 2;
+    const y = e.clientY - rect.top - rect.height / 2;
+    gsap.to(button, {
+      x: x * 0.25,
+      y: y * 0.25,
+      scale: 1.03,
+      boxShadow: "0 0 25px rgba(132, 204, 22, 0.6)",
+      duration: 0.2,
+      ease: "power2.out"
+    });
+  };
+
+  const handleButtonMouseLeave = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const button = e.currentTarget;
+    gsap.to(button, {
+      x: 0,
+      y: 0,
+      scale: 1,
+      boxShadow: "0 0 20px rgba(132, 204, 22, 0.3)",
+      duration: 0.3,
+      ease: "power2.out"
+    });
+  };
+
+  const handleCheckout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const digitsOnly = phoneVal.replace(/\s/g, "");
+    if (digitsOnly.length !== 10) {
+      const phoneInput = formRef.current?.querySelector('input[name="telephone"]') as HTMLInputElement;
+      if (phoneInput) {
+        phoneInput.setCustomValidity("Le numéro ivoirien doit contenir exactement 10 chiffres !");
+        phoneInput.reportValidity();
+        phoneInput.addEventListener("input", () => {
+          phoneInput.setCustomValidity("");
+        }, { once: true });
+      }
+      return;
+    }
+
+    setBuying(true);
+
+    const waveNum = "+225" + digitsOnly;
+
+    try {
+      const res = await fetch(`${API_URL}/events/${token}/buy`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          nom_acheteur: nom,
+          prenom_acheteur: prenom,
+          telephone_acheteur: waveNum
+        })
+      });
+
+      if (!res.ok) {
+        const errData = await res.json();
+        throw new Error(errData.detail || "Le guichet a rencontré une erreur.");
+      }
+
+      const data = await res.json();
+      setCurrentReference(data.reference);
+      setShowPaymentSim(true);
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setBuying(false);
+    }
+  };
+
+  const simulatePaymentSuccess = async () => {
+    if (!currentReference) return;
+    setSimulating(true);
+
+    try {
+      // POST directly to CinetPay webhook mock endpoint
+      const res = await fetch(`${API_URL}/events/webhook/cinetpay`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          transaction_id: currentReference,
+          status: "SUCCESS"
+        })
+      });
+
+      if (!res.ok) throw new Error("Échec de la validation CinetPay");
+
+      // Fetch Paid Ticket Info
+      const tRes = await fetch(`${API_URL}/events/ticket/${currentReference}`);
+      if (!tRes.ok) throw new Error("Impossible de récupérer les détails du ticket");
+
+      const tData = await tRes.json();
+      setTicket(tData);
+      setShowPaymentSim(false);
+      
+      // Animate digital ticket receipt entrance
+      setTimeout(() => {
+        gsap.fromTo(
+          ".ticket-animate",
+          { scale: 0.9, opacity: 0, y: 30 },
+          { scale: 1, opacity: 1, y: 0, duration: 0.6, ease: "back.out(1.5)" }
+        );
+      }, 50);
+
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setSimulating(false);
+    }
+  };
+
+  const formRef = useRef<HTMLFormElement>(null);
+  const fillPercent = event ? Math.round((event.tickets_sold / event.jauge_max) * 100) : 0;
+
+  const glassStyle = {
+    background: "rgba(0, 0, 0, 0.45)",
+    backdropFilter: "blur(12px)",
+    WebkitBackdropFilter: "blur(12px)",
+    border: "1px solid rgba(255, 255, 255, 0.1)"
+  };
+
+  if (loadingEvent) {
+    return (
+      <div className="max-w-md mx-auto min-h-screen bg-[#080711] flex items-center justify-center text-white">
+        <div className="text-center space-y-2">
+          <Zap className="h-10 w-10 text-[#84CC16] animate-bounce mx-auto" />
+          <p className="text-xs text-gray-400 uppercase tracking-widest">Connexion à la vibe...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !event) {
+    return (
+      <div className="max-w-md mx-auto min-h-screen bg-[#080711] flex items-center justify-center p-6 text-white text-center">
+        <div style={glassStyle} className="rounded-3xl p-6 space-y-4">
+          <Info className="h-12 w-12 text-[#F43F5E] mx-auto" />
+          <h2 className="text-lg font-display font-black text-white uppercase">Guichet Fermé</h2>
+          <p className="text-xs text-gray-400">{error || "Cet événement n'est pas actif."}</p>
+          <button 
+            onClick={() => router.push("/")}
+            className="w-full bg-white text-black py-2.5 rounded-xl text-xs font-bold border-0"
+          >
+            Créer un événement
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-md mx-auto min-h-screen relative shadow-2xl overflow-hidden bg-[#080711] border-x border-white/5 text-white flex flex-col justify-between" ref={containerRef}>
+      {/* Background glow glows */}
+      <div className="absolute top-[-10%] left-[-10%] w-[45%] h-[45%] bg-[#84CC16]/5 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute bottom-[-10%] right-[-10%] w-[35%] h-[35%] bg-[#F43F5E]/5 rounded-full blur-[120px] pointer-events-none" />
+
+      {/* Main flow wrapper */}
+      <div className="relative z-10 w-full flex-1 flex flex-col justify-between pb-8">
+        
+        {!ticket ? (
+          <>
+            {/* Header Event Poster Hero section */}
+            <div className="relative w-full aspect-[4/3] bg-black overflow-hidden stagger-item">
+              {event.url_affiche ? (
+                <img src={event.url_affiche} alt="Poster" className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-[#121124] to-[#080711] flex items-center justify-center">
+                  <Flame className="h-12 w-12 text-[#84CC16]/40" />
+                </div>
+              )}
+              {/* Fade Overlay */}
+              <div className="absolute inset-0 bg-gradient-to-t from-[#080711] via-[#080711]/60 to-transparent" />
+            </div>
+
+            {/* Event Meta Glassmorphic overlay card */}
+            <div className="px-4 -mt-16 relative z-20 stagger-item">
+              <div style={glassStyle} className="rounded-3xl p-5 space-y-4">
+                <div className="border-b border-white/5 pb-2">
+                  <span className="text-[9px] text-[#84CC16] font-bold uppercase tracking-widest flex items-center gap-1">
+                    <Flame className="h-3 w-3" /> Event Vibe
+                  </span>
+                  <h1 className="text-2xl font-display font-black uppercase text-white break-words tracking-tight mt-1">{event.nom}</h1>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 text-xs">
+                  <div>
+                    <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Date</span>
+                    <p className="text-white font-medium flex items-center gap-1 mt-0.5">
+                      <Calendar className="h-3.5 w-3.5 text-[#84CC16]" />
+                      {new Date(event.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' })}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Timing</span>
+                    <p className="text-white font-medium flex items-center gap-1 mt-0.5">
+                      <Clock className="h-3.5 w-3.5 text-[#84CC16]" /> {event.heure.slice(0, 5)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-xs">
+                  <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Lieu</span>
+                  <p className="text-white font-medium flex items-center gap-1.5 mt-0.5">
+                    <MapPin className="h-4 w-4 text-[#84CC16] shrink-0" />
+                    <span className="truncate">{event.lieu}</span>
+                  </p>
+                </div>
+
+                {event.description_ambiance && (
+                  <p className="text-[10px] text-gray-400 italic bg-white/5 p-2.5 rounded-xl border border-white/5">
+                    {event.description_ambiance}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Price & FOMO Section */}
+            <div className="px-6 mt-6 space-y-2 stagger-item">
+              <div className="flex justify-between items-end">
+                <div>
+                  <span className="text-[9px] text-gray-500 uppercase tracking-widest font-bold block">Le Prix</span>
+                  <div ref={priceRef} className="text-3xl font-display font-black text-[#84CC16]">
+                    {event.prix === 0 ? "GRATUIT" : `${event.prix} FCFA`}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <span className="text-[9px] text-gray-500 uppercase tracking-widest font-bold block">Places Restantes</span>
+                  <p className="text-xs text-gray-300 font-bold">{event.tickets_remaining} / {event.jauge_max}</p>
+                </div>
+              </div>
+
+              {/* Jauge Remaining laser bar */}
+              <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden relative">
+                <div 
+                  ref={jaugeBarRef}
+                  className="h-full bg-gradient-to-r from-[#06B6D4] to-[#84CC16] rounded-full shadow-[0_0_10px_#06B6D4] transition-all duration-1000 ease-out"
+                  style={{ width: `${100 - fillPercent}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Quick checkout form */}
+            <div className="px-6 mt-6 stagger-item">
+              <form ref={formRef} onSubmit={handleCheckout} className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[9px] font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Prénom</label>
+                    <input 
+                      required 
+                      type="text" 
+                      value={prenom}
+                      onChange={(e) => setPrenom(e.target.value)}
+                      onFocus={handleInputFocus}
+                      onBlur={handleInputBlur}
+                      placeholder="Yann"
+                      className="w-full bg-white/5 border border-white/10 rounded-xl py-2 px-3 text-xs text-white placeholder-gray-600 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[9px] font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Nom</label>
+                    <input 
+                      required 
+                      type="text" 
+                      value={nom}
+                      onChange={(e) => setNom(e.target.value)}
+                      onFocus={handleInputFocus}
+                      onBlur={handleInputBlur}
+                      placeholder="Kouassi"
+                      className="w-full bg-white/5 border border-white/10 rounded-xl py-2 px-3 text-xs text-white placeholder-gray-600 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[9px] font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Téléphone de livraison</label>
+                  <div className="relative flex items-center bg-white/5 border border-white/10 rounded-xl pr-4">
+                    <div className="pl-3 pr-2 flex items-center pointer-events-none gap-1 border-r border-white/10 mr-2 py-2 text-xs font-bold text-[#84CC16]">
+                      +225
+                    </div>
+                    <input 
+                      required 
+                      name="telephone"
+                      type="tel" 
+                      value={phoneVal}
+                      onChange={handlePhoneChange}
+                      onFocus={handleInputFocus}
+                      onBlur={handleInputBlur}
+                      className="flex-1 bg-transparent py-2 text-white placeholder-gray-600 focus:outline-none text-xs font-mono" 
+                      placeholder="07 00 00 00 00" 
+                    />
+                  </div>
+                </div>
+
+                {/* Sticky Buy Button */}
+                <div className="pt-4">
+                  <button 
+                    disabled={buying}
+                    type="submit"
+                    onMouseMove={handleButtonMouseMove}
+                    onMouseLeave={handleButtonMouseLeave}
+                    className="w-full bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-2xl transition-all flex items-center justify-center gap-2 group border-0 text-sm disabled:opacity-50"
+                  >
+                    {buying ? "Réservation..." : `Prendre mon ticket` } 
+                    <Zap className="h-4 w-4 text-black shrink-0" />
+                  </button>
+                </div>
+              </form>
+            </div>
+          </>
+        ) : (
+          /* Paid digital ticket receipt screen */
+          <div className="px-6 pt-10 ticket-animate flex-1 flex flex-col justify-center">
+            
+            <div className="text-center space-y-2 mb-6">
+              <div className="w-16 h-16 bg-[#84CC16]/10 rounded-full flex items-center justify-center mx-auto mb-2 shadow-[0_0_20px_rgba(132,204,22,0.2)]">
+                <CheckCircle2 className="h-8 w-8 text-[#84CC16]" />
+              </div>
+              <h2 className="text-2xl font-display font-black uppercase text-white tracking-tight">Vibe Validée !</h2>
+              <p className="text-gray-400 text-xs">Présente ce billet numérique ou enregistre le QR code pour entrer.</p>
+            </div>
+
+            {/* The Ticket card */}
+            <div className="relative border border-white/10 rounded-2xl bg-black/40 overflow-hidden flex flex-col shadow-2xl">
+              {/* Glow indicator at side */}
+              <div className="absolute top-0 bottom-0 left-0 w-1.5 bg-[#84CC16]" />
+
+              <div className="p-5 space-y-4">
+                {/* Vibe Name & logo */}
+                <div className="border-b border-white/5 pb-2 flex items-center justify-between gap-4">
+                  <div>
+                    <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Billet Officiel</span>
+                    <h3 className="text-xl font-display font-extrabold text-white tracking-tight uppercase break-words">{ticket.evenement.nom}</h3>
+                  </div>
+                  <Flame className="h-6 w-6 text-[#84CC16] shrink-0" />
+                </div>
+
+                {/* Date & Time */}
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div>
+                    <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Calendar className="h-2.5 w-2.5 text-[#84CC16]" /> Date</span>
+                    <p className="text-white font-medium mt-0.5">
+                      {new Date(ticket.evenement.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' })}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Clock className="h-2.5 w-2.5 text-[#84CC16]" /> Horaire</span>
+                    <p className="text-white font-medium mt-0.5">
+                      {ticket.evenement.heure.slice(0, 5)}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Lieu */}
+                <div className="text-xs">
+                  <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><MapPin className="h-2.5 w-2.5 text-[#84CC16]" /> Lieu</span>
+                  <p className="text-white font-medium truncate mt-0.5">{ticket.evenement.lieu}</p>
+                </div>
+
+                {/* Buyer info */}
+                <div className="grid grid-cols-2 gap-2 text-xs border-t border-white/5 pt-3">
+                  <div>
+                    <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><User className="h-2.5 w-2.5 text-[#84CC16]" /> Invité</span>
+                    <p className="text-white font-bold mt-0.5">{ticket.prenom_acheteur} {ticket.nom_acheteur}</p>
+                  </div>
+                  <div>
+                    <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Tag className="h-2.5 w-2.5 text-[#84CC16]" /> Catégorie</span>
+                    <p className="text-[#84CC16] font-bold mt-0.5">
+                      {ticket.evenement.prix === 0 ? "INVITATION" : "STANDARD"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Ticket Tear-off dashed divider */}
+              <div className="relative border-t border-dashed border-white/20 my-1 mx-2 flex justify-between items-center">
+                <div className="absolute -left-4 w-4 h-4 bg-[#080711] border border-white/5 rounded-full z-10" />
+                <div className="absolute -right-4 w-4 h-4 bg-[#080711] border border-white/5 rounded-full z-10" />
+              </div>
+
+              {/* QR Code Container */}
+              <div className="p-5 bg-white/5 flex flex-col justify-center items-center">
+                {ticket.qr_code ? (
+                  <div className="bg-white p-2 rounded-xl border border-white/10 shadow-lg">
+                    <img src={ticket.qr_code} alt="QR Code Ticket" className="w-32 h-32 object-contain" />
+                  </div>
+                ) : (
+                  <p className="text-xs text-gray-400 italic">Génération du QR Code...</p>
+                )}
+                <span className="text-[9px] text-gray-500 font-mono tracking-widest mt-2">{ticket.reference}</span>
+              </div>
+            </div>
+
+            <div className="pt-6">
+              <button 
+                onClick={() => window.print()}
+                className="w-full bg-white text-black hover:bg-gray-200 font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 border-0 text-sm"
+              >
+                <Download className="h-5 w-5" /> Enregistrer le Ticket
+              </button>
+            </div>
+          </div>
+        )}
+
+      </div>
+
+      {/* Simulated CinetPay Payment Modal Overlay */}
+      {showPaymentSim && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div 
+            style={glassStyle} 
+            className="rounded-3xl p-6 max-w-sm w-full text-center space-y-6"
+          >
+            <div className="mx-auto w-12 h-12 rounded-full bg-[#06B6D4]/10 flex items-center justify-center">
+              <CreditCard className="h-6 w-6 text-[#06B6D4]" />
+            </div>
+            
+            <div className="space-y-1">
+              <h3 className="text-lg font-display font-black text-[#06B6D4] uppercase">ChapPay / CinetPay</h3>
+              <p className="text-[10px] text-gray-400 uppercase tracking-widest font-mono">Simulation de Paiement</p>
+            </div>
+
+            <div className="bg-black/60 p-4 rounded-xl border border-white/5 text-left space-y-2 text-xs">
+              <div className="flex justify-between">
+                <span className="text-gray-400">Référence transaction :</span>
+                <span className="font-mono font-bold text-white">{currentReference}</span>
+              </div>
+              <div className="flex justify-between border-t border-white/5 pt-2">
+                <span className="text-gray-400">Montant à régler :</span>
+                <span className="font-bold text-[#84CC16]">{event.prix} FCFA</span>
+              </div>
+            </div>
+
+            <p className="text-[10px] text-gray-500 italic">
+              Cette interface simule la redirection sécurisée vers l'opérateur mobile (Orange, MTN, Moov, Wave) via l'API CinetPay.
+            </p>
+
+            <div className="flex gap-3 pt-2">
+              <button 
+                type="button" 
+                onClick={() => setShowPaymentSim(false)}
+                className="flex-1 bg-white/10 hover:bg-white/20 text-white font-bold py-2.5 rounded-xl text-xs transition-all border-0"
+              >
+                Annuler
+              </button>
+              <button 
+                type="button"
+                disabled={simulating}
+                onClick={simulatePaymentSuccess}
+                className="flex-1 bg-[#84CC16] text-black font-bold py-2.5 rounded-xl text-xs hover:bg-[#a3e635] transition-all border-0 shadow-[0_0_15px_rgba(132,204,22,0.3)]"
+              >
+                {simulating ? "Validation..." : "Confirmer le paiement"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

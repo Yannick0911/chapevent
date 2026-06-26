@@ -45,7 +45,9 @@ class Ticket(Base):
     url_selfie = Column(String, nullable=True)
     suggestion_chanson = Column(String, nullable=True)
     options_ajoutees = Column(JSON, nullable=True)
-    statut = Column(String, default="attente_vip", nullable=False) # attente_vip, valide, scanne, boisson_recuperee
+    statut = Column(String, default="attente_vip", nullable=False) # attente_vip, valide, scanne, boisson_recuperee, paid, pending
+    reference = Column(String, unique=True, index=True, nullable=True)
+    qr_code = Column(Text, nullable=True)
 
     evenement = relationship("Evenement", back_populates="tickets")
 

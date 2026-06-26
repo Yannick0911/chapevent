@@ -4,3 +4,6 @@ sqlalchemy==2.0.30
 psycopg2-binary==2.9.9
 pydantic==2.7.4
 pydantic-settings==2.3.4
+qrcode==7.4.2
+pillow==10.3.0
+
