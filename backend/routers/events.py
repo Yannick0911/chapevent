@@ -159,6 +159,12 @@ def webhook_cinetpay(payload: dict, db: Session = Depends(get_db)):
         img_str = base64.b64encode(buffered.getvalue()).decode("utf-8")
         
         ticket.qr_code = f"data:image/png;base64,{img_str}"
+        
+        # Credit event balance
+        evenement = db.query(models.Evenement).filter(models.Evenement.id == ticket.evenement_id).first()
+        if evenement:
+            evenement.solde_virtuel += float(evenement.prix)
+
         db.commit()
         db.refresh(ticket)
 
@@ -190,4 +196,40 @@ def get_ticket(reference: str, db: Session = Depends(get_db)):
             "prix": evenement.prix
         }
     }
+
+
+@router.get("/admin/{token_admin}")
+def get_admin_event(token_admin: str, db: Session = Depends(get_db)):
+    lien = db.query(models.LienAcces).filter(models.LienAcces.token_admin == token_admin).first()
+    if not lien:
+        raise HTTPException(status_code=404, detail="Lien d'administration introuvable")
+
+    evenement = db.query(models.Evenement).filter(models.Evenement.id == lien.evenement_id).first()
+    if not evenement:
+        raise HTTPException(status_code=404, detail="Événement introuvable")
+
+    tickets_sold = db.query(models.Ticket).filter(
+        models.Ticket.evenement_id == evenement.id,
+        models.Ticket.statut.in_(["paid", "valide", "scanned", "boisson_recuperee"])
+    ).count()
+
+    tickets_remaining = max(0, evenement.jauge_max - tickets_sold)
+
+    return {
+        "nom": evenement.nom,
+        "date": evenement.date,
+        "heure": evenement.heure,
+        "lieu": evenement.lieu,
+        "prix": evenement.prix,
+        "jauge_max": evenement.jauge_max,
+        "description_ambiance": evenement.description_ambiance,
+        "telephone_organisateur": evenement.telephone_organisateur,
+        "numero_wave": evenement.numero_wave,
+        "is_kyc_verified": evenement.is_kyc_verified,
+        "solde_virtuel": evenement.solde_virtuel,
+        "tickets_sold": tickets_sold,
+        "tickets_remaining": tickets_remaining,
+        "token_public": lien.token_public
+    }
+
 
