@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Date, Time, Text, ForeignKey, JSON
+from sqlalchemy import Column, Integer, String, Date, Time, Text, ForeignKey, JSON, Boolean, Float
 from sqlalchemy.orm import relationship
 from .database import Base
 
@@ -15,6 +15,9 @@ class Evenement(Base):
     description_ambiance = Column(Text, nullable=True)
     url_affiche = Column(String, nullable=True)
     telephone_organisateur = Column(String, nullable=False)
+    numero_wave = Column(String, nullable=False)
+    is_kyc_verified = Column(Boolean, default=False, nullable=False)
+    solde_virtuel = Column(Float, default=0.0, nullable=False)
 
     liens_acces = relationship("LienAcces", back_populates="evenement", cascade="all, delete-orphan")
     tickets = relationship("Ticket", back_populates="evenement", cascade="all, delete-orphan")

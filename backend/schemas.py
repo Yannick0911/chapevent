@@ -11,6 +11,7 @@ class EvenementCreate(BaseModel):
     jauge_max: int
     description_ambiance: Optional[str] = None
     telephone_organisateur: str
+    numero_wave: str
 
 class EvenementResponse(BaseModel):
     id: int
