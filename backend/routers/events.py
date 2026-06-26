@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Response
 from sqlalchemy.orm import Session
 import secrets
 
@@ -172,10 +172,13 @@ def webhook_cinetpay(payload: dict, db: Session = Depends(get_db)):
 
 
 @router.get("/ticket/{reference}")
-def get_ticket(reference: str, db: Session = Depends(get_db)):
+def get_ticket(reference: str, response: Response, db: Session = Depends(get_db)):
     ticket = db.query(models.Ticket).filter(models.Ticket.reference == reference).first()
     if not ticket:
         raise HTTPException(status_code=404, detail="Ticket introuvable")
+
+    # Add caching headers for dynamic QR code rendering optimization
+    response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
 
     evenement = db.query(models.Evenement).filter(models.Evenement.id == ticket.evenement_id).first()
     if not evenement:
