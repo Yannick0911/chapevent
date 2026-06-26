@@ -28,6 +28,7 @@ export default function Home() {
   const [showSplash, setShowSplash] = useState(true);
 
   // Confirmation Modals states
+  const [showTimeModal, setShowTimeModal] = useState(false);
   const [showPriceModal, setShowPriceModal] = useState(false);
   const [showPhoneModal, setShowPhoneModal] = useState(false);
 
@@ -210,15 +211,16 @@ export default function Home() {
       const selected = new Date(`${dateVal}T${heureVal}`);
       const now = new Date();
       if (selected < now) {
-        alert("L'heure de début ne peut pas être passée !");
+        const startHourInput = formRef.current?.querySelector('input[name="heure"]') as HTMLInputElement;
+        if (startHourInput) {
+          startHourInput.setCustomValidity("L'heure de début ne peut pas être passée !");
+          startHourInput.reportValidity();
+          startHourInput.addEventListener("input", () => {
+            startHourInput.setCustomValidity("");
+          }, { once: true });
+        }
         return false;
       }
-    }
-
-    // Nuit Blanche block: if end time < start time, user MUST check seTermineLendemain
-    if (heureDebut && heureFin && heureFin < heureDebut && !seTermineLendemain) {
-      alert("Veuillez cocher la case pour confirmer que l'événement se termine le lendemain !");
-      return false;
     }
 
     return true;
@@ -241,7 +243,14 @@ export default function Home() {
   const validateStep4 = () => {
     const digitsOnly = phoneVal.replace(/\s/g, "");
     if (digitsOnly.length !== 10) {
-      alert("Le numéro ivoirien doit contenir exactement 10 chiffres !");
+      const phoneInput = formRef.current?.querySelector('input[name="numero_wave"]') as HTMLInputElement;
+      if (phoneInput) {
+        phoneInput.setCustomValidity("Le numéro ivoirien doit contenir exactement 10 chiffres !");
+        phoneInput.reportValidity();
+        phoneInput.addEventListener("input", () => {
+          phoneInput.setCustomValidity("");
+        }, { once: true });
+      }
       return false;
     }
     return true;
@@ -284,8 +293,13 @@ export default function Home() {
       }
     } else if (step === 2) {
       if (validateStep2()) {
-        animateTransition(2, 3);
-        setStep(3);
+        // Nuit Blanche intercept
+        if (heureDebut && heureFin && heureFin < heureDebut && !seTermineLendemain) {
+          setShowTimeModal(true);
+        } else {
+          animateTransition(2, 3);
+          setStep(3);
+        }
       }
     } else if (step === 3) {
       if (validateStep3()) {
@@ -450,7 +464,41 @@ export default function Home() {
         </div>
       )}
 
-      {/* Confirmation Modal 1: Step 3 Price & Jauge */}
+      {/* Confirmation Modal 1: Step 2 Nuit Blanche Confirmation */}
+      {showTimeModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="glass rounded-3xl p-6 max-w-sm w-full border border-white/10 text-center space-y-4">
+            <h3 className="text-lg font-display font-black text-[#84CC16] uppercase">Fin au petit matin 🌙</h3>
+            <p className="text-xs text-gray-300">
+              Les horaires indiquent une fin au petit matin. L'événement se termine-t-il bien le lendemain ?
+            </p>
+            <div className="flex gap-3 pt-2">
+              <button 
+                type="button" 
+                onClick={() => setShowTimeModal(false)}
+                className="flex-1 bg-white/10 hover:bg-white/20 text-white font-bold py-2.5 rounded-xl text-xs transition-all border-0"
+              >
+                Non, je modifie
+              </button>
+              <button 
+                type="button"
+                onClick={() => {
+                  setSeTermineLendemain(true);
+                  setShowTimeModal(false);
+                  const nextStep = 3;
+                  animateTransition(2, nextStep);
+                  setStep(nextStep);
+                }}
+                className="flex-1 bg-[#84CC16] text-black font-bold py-2.5 rounded-xl text-xs hover:bg-[#a3e635] transition-all border-0 shadow-[0_0_15px_rgba(132,204,22,0.3)]"
+              >
+                Oui, le lendemain
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Modal 2: Step 3 Price & Jauge */}
       {showPriceModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
           <div className="glass rounded-3xl p-6 max-w-sm w-full border border-white/10 text-center space-y-4">
@@ -483,7 +531,7 @@ export default function Home() {
         </div>
       )}
 
-      {/* Confirmation Modal 2: Step 4 Wave Reception Number */}
+      {/* Confirmation Modal 3: Step 4 Wave Reception Number */}
       {showPhoneModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
           <div className="glass rounded-3xl p-6 max-w-sm w-full border border-white/10 text-center space-y-4">
