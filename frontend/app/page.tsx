@@ -39,6 +39,17 @@ export default function Home() {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [searching, setSearching] = useState(false);
 
+  // Timing states for Nuits Blanches check
+  const [heureDebut, setHeureDebut] = useState("");
+  const [heureFin, setHeureFin] = useState("");
+  const [seTermineLendemain, setSeTermineLendemain] = useState(false);
+
+  // Image Upload states
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   // Debounced geocoding search
   useEffect(() => {
     if (lieuVal.trim().length < 3) {
@@ -224,7 +235,20 @@ export default function Home() {
     const wave = (form.querySelector('input[name="numero_wave"]') as HTMLInputElement)?.value || "";
     const desc = (form.querySelector('textarea[name="description_ambiance"]') as HTMLInputElement)?.value || "";
 
-    setRecapData({ nom, date, heure, heure_fin, lieu, complement, prix, jauge, wave, desc });
+    setRecapData({ 
+      nom, 
+      date, 
+      heure, 
+      heure_fin, 
+      seTermineLendemain, 
+      lieu, 
+      complement, 
+      prix, 
+      jauge, 
+      wave, 
+      desc,
+      previewUrl 
+    });
   };
 
   const handleNext = () => {
@@ -274,6 +298,35 @@ export default function Home() {
     const input = formRef.current?.querySelector('input[name="prix"]') as HTMLInputElement;
     if (input) {
       input.value = val.toString();
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+      const url = URL.createObjectURL(file);
+      setPreviewUrl(url);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragOver(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file && file.type.startsWith("image/")) {
+      setSelectedFile(file);
+      const url = URL.createObjectURL(file);
+      setPreviewUrl(url);
     }
   };
 
@@ -366,21 +419,21 @@ export default function Home() {
         </div>
       )}
 
-      <main className="min-h-screen p-4 md:p-8 flex items-center justify-center relative overflow-hidden bg-[#080711]" ref={containerRef}>
+      <main className="max-w-md mx-auto min-h-screen relative shadow-2xl overflow-hidden bg-[#080711] border-x border-white/5 flex flex-col justify-between p-4 md:p-6" ref={containerRef}>
         {/* Glow backgrounds */}
         <div className="absolute top-[-10%] left-[-10%] w-[45%] h-[45%] bg-[#84CC16]/5 rounded-full blur-[140px] pointer-events-none" />
         <div className="absolute bottom-[-10%] right-[-10%] w-[35%] h-[35%] bg-[#F43F5E]/5 rounded-full blur-[120px] pointer-events-none" />
 
-        <div className="w-full max-w-lg mx-auto relative z-10">
-          <div className="text-center mb-8 animate-item">
-            <h1 className="text-4xl md:text-5xl font-display font-black tracking-tight mb-2 uppercase text-white">
+        <div className="w-full relative z-10 flex-1 flex flex-col justify-between">
+          <div className="text-center my-4 animate-item">
+            <h1 className="text-4xl font-display font-black tracking-tight mb-1 uppercase text-white">
               Chap<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#84CC16] to-[#F43F5E]">Event</span>
             </h1>
-            <p className="text-gray-400 text-sm tracking-wide">La billetterie flash sans friction d'Abidjan.</p>
+            <p className="text-gray-400 text-xs tracking-wide">La billetterie flash sans friction d'Abidjan.</p>
           </div>
 
           {!success ? (
-            <form ref={formRef} onSubmit={handleSubmit} className="glass rounded-3xl overflow-hidden relative min-h-[640px] flex flex-col border border-white/5 animate-item">
+            <form ref={formRef} onSubmit={handleSubmit} className="glass rounded-3xl overflow-hidden relative min-h-[580px] flex flex-col border border-white/5 animate-item flex-1">
               
               {/* Split story indicators for 5 steps */}
               <div className="absolute top-6 left-6 right-6 z-20 flex gap-2">
@@ -396,7 +449,7 @@ export default function Home() {
               </div>
 
               {/* Steps panels container */}
-              <div className="relative flex-1 min-h-[580px]">
+              <div className="relative flex-1 min-h-[500px]">
                 
                 {/* Etape 1 : Le Hook */}
                 <div 
@@ -405,13 +458,13 @@ export default function Home() {
                   style={{ display: "flex" }}
                 >
                   <div className="flex flex-col items-center justify-center flex-1 py-10">
-                    <h2 className="text-2xl md:text-3xl font-display font-black text-[#84CC16] mb-6 text-center uppercase tracking-tight">C'est quoi le nom de la Vibe ?</h2>
+                    <h2 className="text-2xl font-display font-black text-[#84CC16] mb-6 text-center uppercase tracking-tight">C'est quoi le nom de la Vibe ?</h2>
                     <input 
                       required 
                       name="nom" 
                       type="text" 
                       autoFocus
-                      className="w-full bg-transparent border-b-2 border-white/20 text-3xl md:text-4xl font-display font-bold py-4 text-center focus:outline-none focus:border-[#84CC16] text-white placeholder-white/5 uppercase transition-all tracking-tighter" 
+                      className="w-full bg-transparent border-b-2 border-white/20 text-3xl font-display font-bold py-4 text-center focus:outline-none focus:border-[#84CC16] text-white placeholder-white/5 uppercase transition-all tracking-tighter" 
                       placeholder="EX: NEON NIGHTS" 
                     />
                   </div>
@@ -434,7 +487,7 @@ export default function Home() {
                   style={{ display: "none" }}
                 >
                   <div className="space-y-4 flex-1 flex flex-col justify-center relative">
-                    <h2 className="text-xl md:text-2xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight">Le Spot & Timing</h2>
+                    <h2 className="text-xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight">Le Spot & Timing</h2>
                     
                     <div className="grid grid-cols-3 gap-2">
                       <div className="col-span-1">
@@ -443,13 +496,40 @@ export default function Home() {
                       </div>
                       <div className="col-span-1">
                         <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Début</label>
-                        <input required name="heure" type="time" className="step-2-input w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all [color-scheme:dark] text-xs rounded-lg" />
+                        <input 
+                          required 
+                          name="heure" 
+                          type="time" 
+                          value={heureDebut}
+                          onChange={(e) => setHeureDebut(e.target.value)}
+                          className="step-2-input w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all [color-scheme:dark] text-xs rounded-lg" 
+                        />
                       </div>
                       <div className="col-span-1">
                         <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Fin <span className="text-[8px] text-gray-500 font-normal lowercase">(à peu près)</span></label>
-                        <input name="heure_fin" type="time" className="w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all [color-scheme:dark] text-xs rounded-lg" />
+                        <input 
+                          name="heure_fin" 
+                          type="time" 
+                          value={heureFin}
+                          onChange={(e) => setHeureFin(e.target.value)}
+                          className="w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all [color-scheme:dark] text-xs rounded-lg" 
+                        />
                       </div>
                     </div>
+
+                    {/* Nuits Blanches check */}
+                    {heureDebut && heureFin && heureFin < heureDebut && (
+                      <div className="flex items-center gap-2 mt-1 px-3 py-2 rounded-lg bg-[#F43F5E]/10 border border-[#F43F5E]/20 text-[10px] text-[#F43F5E] animate-pulse">
+                        <input 
+                          type="checkbox" 
+                          id="lendemain" 
+                          checked={seTermineLendemain} 
+                          onChange={(e) => setSeTermineLendemain(e.target.checked)} 
+                          className="rounded border-white/20 bg-transparent text-[#84CC16] focus:ring-0 focus:ring-offset-0 h-3.5 w-3.5"
+                        />
+                        <label htmlFor="lendemain" className="cursor-pointer font-medium select-none">L'événement se termine le lendemain ?</label>
+                      </div>
+                    )}
 
                     <div className="relative">
                       <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Lieu de la Vibe</label>
@@ -515,14 +595,14 @@ export default function Home() {
                     <button 
                       type="button" 
                       onClick={handlePrev} 
-                      className="w-1/3 bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center border-0 text-sm"
+                      className="w-1/3 bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center border-0 text-xs"
                     >
                       Retour
                     </button>
                     <button 
                       type="button"
                       onClick={handleNext}
-                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:shadow-[0_0_25px_rgba(132,204,22,0.5)] border-0 text-sm"
+                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:shadow-[0_0_25px_rgba(132,204,22,0.5)] border-0 text-xs"
                     >
                       On valide 🚀
                     </button>
@@ -536,7 +616,7 @@ export default function Home() {
                   style={{ display: "none" }}
                 >
                   <div className="space-y-6 flex-1 flex flex-col justify-center">
-                    <h2 className="text-2xl md:text-3xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight">Le Prix & Le Flex</h2>
+                    <h2 className="text-xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight">Le Prix & Le Flex</h2>
                     
                     <div>
                       <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Prix du ticket (FCFA)</label>
@@ -548,7 +628,7 @@ export default function Home() {
                         step="1"
                         onKeyDown={blockInvalidNumberChars}
                         onChange={sanitizeNumberInput}
-                        className="step-3-input w-full bg-white/5 border-b border-white/20 py-3 px-4 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-sm rounded-lg" 
+                        className="step-3-input w-full bg-white/5 border-b border-white/20 py-3 px-4 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" 
                         placeholder="Saisir le prix ou choisir..." 
                       />
                       
@@ -582,7 +662,7 @@ export default function Home() {
                         step="1"
                         onKeyDown={blockInvalidNumberChars}
                         onChange={sanitizeNumberInput}
-                        className="step-3-input w-full bg-white/5 border-b border-white/20 py-3 px-4 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-sm rounded-lg" 
+                        className="step-3-input w-full bg-white/5 border-b border-white/20 py-3 px-4 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" 
                         placeholder="Ex: 100, 250..." 
                       />
                     </div>
@@ -592,14 +672,14 @@ export default function Home() {
                     <button 
                       type="button" 
                       onClick={handlePrev} 
-                      className="w-1/3 bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center border-0 text-sm"
+                      className="w-1/3 bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center border-0 text-xs"
                     >
                       Retour
                     </button>
                     <button 
                       type="button"
                       onClick={handleNext}
-                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:shadow-[0_0_25px_rgba(132,204,22,0.5)] border-0 text-sm"
+                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:shadow-[0_0_25px_rgba(132,204,22,0.5)] border-0 text-xs"
                     >
                       On valide 🚀
                     </button>
@@ -613,16 +693,52 @@ export default function Home() {
                   style={{ display: "none" }}
                 >
                   <div className="space-y-6 flex-1 flex flex-col justify-center">
-                    <h2 className="text-2xl md:text-3xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight">L'Affiche & Organisateur</h2>
+                    <h2 className="text-xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight">L'Affiche & Organisateur</h2>
                     
                     <div className="flex gap-4 items-center">
-                      {/* Compact 9:16 portrait upload card */}
+                      {/* Interactive 9:16 Portrait Upload box */}
                       <div className="flex flex-col items-center">
                         <label className="block text-[10px] font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Affiche (9:16)</label>
-                        <div className="w-[70px] aspect-[9/16] border border-dashed border-white/20 rounded-xl flex flex-col items-center justify-center hover:border-[#84CC16] transition-colors cursor-pointer bg-white/5 relative overflow-hidden">
-                          <Upload className="h-4 w-4 text-gray-400" />
-                          <span className="text-[7px] text-gray-500 mt-1">Upload</span>
-                        </div>
+                        <input 
+                          type="file" 
+                          name="affiche" 
+                          accept="image/*" 
+                          className="hidden" 
+                          ref={fileInputRef} 
+                          onChange={handleFileChange}
+                        />
+                        
+                        {previewUrl ? (
+                          <div className="w-[70px] aspect-[9/16] rounded-xl relative overflow-hidden group border border-white/10">
+                            <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
+                            <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                              <button 
+                                type="button" 
+                                onClick={() => {
+                                  setSelectedFile(null);
+                                  setPreviewUrl(null);
+                                  if (fileInputRef.current) fileInputRef.current.value = "";
+                                }} 
+                                className="text-[9px] bg-red-500 text-white px-1.5 py-0.5 rounded hover:bg-red-600 transition-colors border-0 font-bold"
+                              >
+                                Retirer
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div 
+                            onClick={() => fileInputRef.current?.click()}
+                            onDragOver={handleDragOver}
+                            onDragLeave={handleDragLeave}
+                            onDrop={handleDrop}
+                            className={`w-[70px] aspect-[9/16] border border-dashed rounded-xl flex flex-col items-center justify-center transition-colors cursor-pointer bg-white/5 relative overflow-hidden ${
+                              isDragOver ? 'border-[#84CC16] bg-[#84CC16]/5' : 'border-white/20 hover:border-[#84CC16]'
+                            }`}
+                          >
+                            <Upload className="h-4 w-4 text-gray-400" />
+                            <span className="text-[7px] text-gray-500 mt-1">Upload</span>
+                          </div>
+                        )}
                       </div>
 
                       {/* Description / Mood */}
@@ -638,7 +754,7 @@ export default function Home() {
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                           <Phone className="h-4 w-4 text-gray-400" />
                         </div>
-                        <input required name="numero_wave" type="tel" className="w-full bg-white/5 border-b border-white/20 py-3 pl-9 pr-4 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-sm rounded-lg" placeholder="07 XX XX XX XX" />
+                        <input required name="numero_wave" type="tel" className="w-full bg-white/5 border-b border-white/20 py-3 pl-9 pr-4 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" placeholder="07 XX XX XX XX" />
                       </div>
                     </div>
                   </div>
@@ -647,14 +763,14 @@ export default function Home() {
                     <button 
                       type="button" 
                       onClick={handlePrev} 
-                      className="w-1/3 bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center border-0 text-sm"
+                      className="w-1/3 bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center border-0 text-xs"
                     >
                       Retour
                     </button>
                     <button 
                       type="button"
                       onClick={handleNext}
-                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:shadow-[0_0_25px_rgba(132,204,22,0.5)] border-0 text-sm"
+                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:shadow-[0_0_25px_rgba(132,204,22,0.5)] border-0 text-xs"
                     >
                       On valide 🚀
                     </button>
@@ -668,7 +784,7 @@ export default function Home() {
                   style={{ display: "none" }}
                 >
                   <div className="space-y-4 flex-1 flex flex-col justify-center">
-                    <h2 className="text-xl md:text-2xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight">Récapitulatif de la Vibe</h2>
+                    <h2 className="text-xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight">Récapitulatif de la Vibe</h2>
                     
                     {/* The Ticket card */}
                     <div className="relative border border-white/10 rounded-2xl bg-black/40 overflow-hidden flex flex-col shadow-2xl">
@@ -676,10 +792,15 @@ export default function Home() {
                       <div className="absolute top-0 bottom-0 left-0 w-1.5 bg-[#84CC16]" />
 
                       <div className="p-4 space-y-3">
-                        {/* Vibe Name */}
-                        <div className="border-b border-white/5 pb-2">
-                          <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">L'Événement</span>
-                          <h3 className="text-lg font-display font-extrabold text-white tracking-tight uppercase break-words">{recapData?.nom}</h3>
+                        {/* Vibe Name & image preview */}
+                        <div className="border-b border-white/5 pb-2 flex items-center justify-between gap-4">
+                          <div>
+                            <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">L'Événement</span>
+                            <h3 className="text-lg font-display font-extrabold text-white tracking-tight uppercase break-words">{recapData?.nom}</h3>
+                          </div>
+                          {recapData?.previewUrl && (
+                            <img src={recapData.previewUrl} alt="Affiche" className="w-10 aspect-[9/16] rounded-md object-cover border border-white/10 shrink-0" />
+                          )}
                         </div>
 
                         {/* Date & Time */}
@@ -693,7 +814,7 @@ export default function Home() {
                           <div>
                             <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Timing</span>
                             <p className="text-white font-medium">
-                              {recapData?.heure} {recapData?.heure_fin ? `à ${recapData.heure_fin}` : ""}
+                              {recapData?.heure} {recapData?.heure_fin ? `à ${recapData.heure_fin}${recapData.seTermineLendemain ? ' (le lendemain)' : ''}` : ""}
                             </p>
                           </div>
                         </div>
@@ -748,14 +869,14 @@ export default function Home() {
                     <button 
                       type="button" 
                       onClick={handlePrev} 
-                      className="w-1/3 bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center border-0 text-sm"
+                      className="w-1/3 bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center border-0 text-xs"
                     >
                       Retour
                     </button>
                     <button 
                       disabled={loading} 
                       type="submit" 
-                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:shadow-[0_0_25px_rgba(132,204,22,0.5)] border-0 text-sm disabled:opacity-50"
+                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:shadow-[0_0_25px_rgba(132,204,22,0.5)] border-0 text-xs disabled:opacity-50"
                     >
                       {loading ? "Lancement..." : "Envoie la Vibe ⚡"}
                     </button>
@@ -765,7 +886,7 @@ export default function Home() {
               </div>
             </form>
           ) : (
-            <div className="glass rounded-3xl p-8 space-y-8 text-center border-l-4 border-l-[#84CC16] success-animate">
+            <div className="glass rounded-3xl p-8 space-y-8 text-center border-l-4 border-l-[#84CC16] success-animate flex-1 flex flex-col justify-center">
               <div className="w-20 h-20 bg-[#84CC16]/10 rounded-full flex items-center justify-center mx-auto mb-6 success-animate shadow-[0_0_20px_rgba(132,204,22,0.2)]">
                 <CheckCircle2 className="h-10 w-10 text-[#84CC16]" />
               </div>
@@ -797,7 +918,7 @@ export default function Home() {
               <div className="pt-6 success-animate">
                 <button 
                   onClick={() => router.push(new URL(links?.admin || "").pathname)}
-                  className="w-full bg-white text-black hover:bg-gray-200 font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 border-0"
+                  className="w-full bg-white text-black hover:bg-gray-200 font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 border-0 text-sm"
                 >
                   Aller au Dashboard
                   <ArrowRight className="h-5 w-5" />
