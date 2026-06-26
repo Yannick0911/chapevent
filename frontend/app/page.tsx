@@ -12,11 +12,12 @@ export default function Home() {
   const splashRef = useRef<HTMLDivElement>(null);
   const logoRef = useRef<HTMLDivElement>(null);
 
-  // References to the 4 panels
+  // References to the 5 panels
   const panel1Ref = useRef<HTMLDivElement>(null);
   const panel2Ref = useRef<HTMLDivElement>(null);
   const panel3Ref = useRef<HTMLDivElement>(null);
   const panel4Ref = useRef<HTMLDivElement>(null);
+  const panel5Ref = useRef<HTMLDivElement>(null);
 
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -25,6 +26,50 @@ export default function Home() {
   
   const [step, setStep] = useState(1);
   const [showSplash, setShowSplash] = useState(true);
+
+  // Date limit: Min is today
+  const [todayStr, setTodayStr] = useState("");
+  useEffect(() => {
+    setTodayStr(new Date().toISOString().split("T")[0]);
+  }, []);
+
+  // Autocomplete state for Nominatim
+  const [lieuVal, setLieuVal] = useState("");
+  const [suggestions, setSuggestions] = useState<any[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [searching, setSearching] = useState(false);
+
+  // Debounced geocoding search
+  useEffect(() => {
+    if (lieuVal.trim().length < 3) {
+      setSuggestions([]);
+      return;
+    }
+    const delayDebounce = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&q=Abidjan+${encodeURIComponent(
+            lieuVal
+          )}&addressdetails=1&limit=5`
+        );
+        if (res.ok) {
+          const data = await res.json();
+          setSuggestions(data);
+          setShowSuggestions(true);
+        }
+      } catch (err) {
+        console.error("Nominatim search error:", err);
+      } finally {
+        setSearching(false);
+      }
+    }, 500);
+
+    return () => clearTimeout(delayDebounce);
+  }, [lieuVal]);
+
+  // Recap state for Step 5 ticket
+  const [recapData, setRecapData] = useState<any>(null);
 
   // Splash Screen Animation
   useEffect(() => {
@@ -64,7 +109,13 @@ export default function Home() {
     }
   }, [showSplash]);
 
-  const getPanels = () => [panel1Ref.current, panel2Ref.current, panel3Ref.current, panel4Ref.current];
+  const getPanels = () => [
+    panel1Ref.current,
+    panel2Ref.current,
+    panel3Ref.current,
+    panel4Ref.current,
+    panel5Ref.current,
+  ];
 
   const animateTransition = (current: number, target: number) => {
     const panels = getPanels();
@@ -94,7 +145,7 @@ export default function Home() {
     gsap.to(targetPanel, {
       xPercent: 0,
       duration: 0.5,
-      ease: "power2.inOut"
+      ease: "power2.inOut",
     });
   };
 
@@ -118,7 +169,22 @@ export default function Home() {
         }
       }
     });
-    return isValid;
+
+    if (!isValid) return false;
+
+    // Strict date and timing check
+    const dateVal = (formRef.current?.querySelector('input[name="date"]') as HTMLInputElement)?.value;
+    const heureVal = (formRef.current?.querySelector('input[name="heure"]') as HTMLInputElement)?.value;
+
+    if (dateVal && heureVal) {
+      const selected = new Date(`${dateVal}T${heureVal}`);
+      const now = new Date();
+      if (selected < now) {
+        alert("L'heure de début ne peut pas être passée !");
+        return false;
+      }
+    }
+    return true;
   };
 
   const validateStep3 = () => {
@@ -135,15 +201,45 @@ export default function Home() {
     return isValid;
   };
 
+  const validateStep4 = () => {
+    const input = formRef.current?.querySelector('input[name="numero_wave"]') as HTMLInputElement;
+    if (input && !input.checkValidity()) {
+      input.reportValidity();
+      return false;
+    }
+    return true;
+  };
+
+  const updateRecapData = () => {
+    const form = formRef.current;
+    if (!form) return;
+    const nom = (form.querySelector('input[name="nom"]') as HTMLInputElement)?.value || "";
+    const date = (form.querySelector('input[name="date"]') as HTMLInputElement)?.value || "";
+    const heure = (form.querySelector('input[name="heure"]') as HTMLInputElement)?.value || "";
+    const heure_fin = (form.querySelector('input[name="heure_fin"]') as HTMLInputElement)?.value || "";
+    const lieu = (form.querySelector('input[name="lieu"]') as HTMLInputElement)?.value || "";
+    const complement = (form.querySelector('input[name="complement_adresse"]') as HTMLInputElement)?.value || "";
+    const prix = (form.querySelector('input[name="prix"]') as HTMLInputElement)?.value || "0";
+    const jauge = (form.querySelector('input[name="jauge_max"]') as HTMLInputElement)?.value || "";
+    const wave = (form.querySelector('input[name="numero_wave"]') as HTMLInputElement)?.value || "";
+    const desc = (form.querySelector('textarea[name="description_ambiance"]') as HTMLInputElement)?.value || "";
+
+    setRecapData({ nom, date, heure, heure_fin, lieu, complement, prix, jauge, wave, desc });
+  };
+
   const handleNext = () => {
     let isValid = false;
     if (step === 1) isValid = validateStep1();
     else if (step === 2) isValid = validateStep2();
     else if (step === 3) isValid = validateStep3();
-    else if (step === 4) isValid = true; // Submit handles step 4 validation
+    else if (step === 4) isValid = validateStep4();
+    else if (step === 5) isValid = true;
 
-    if (isValid && step < 4) {
+    if (isValid && step < 5) {
       const nextStep = step + 1;
+      if (nextStep === 5) {
+        updateRecapData();
+      }
       animateTransition(step, nextStep);
       setStep(nextStep);
     }
@@ -157,11 +253,21 @@ export default function Home() {
     }
   };
 
-  const setLieuValue = (val: string) => {
-    const input = formRef.current?.querySelector('input[name="lieu"]') as HTMLInputElement;
-    if (input) {
-      input.value = val;
+  // Block negative symbols, decimal dots, commas, exponents
+  const blockInvalidNumberChars = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (["e", "E", "+", "-", ".", ","].includes(e.key)) {
+      e.preventDefault();
     }
+  };
+
+  // Sanitize paste or raw entry for positive integers only
+  const sanitizeNumberInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    e.target.value = e.target.value.replace(/[^0-9]/g, "");
+  };
+
+  const setLieuValue = (val: string) => {
+    setLieuVal(val);
+    setShowSuggestions(false);
   };
 
   const setPriceValue = (val: number) => {
@@ -173,7 +279,7 @@ export default function Home() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (step < 4) {
+    if (step < 5) {
       handleNext();
       return;
     }
@@ -182,11 +288,14 @@ export default function Home() {
 
     const formData = new FormData(e.currentTarget);
     const waveNum = formData.get("numero_wave") as string;
+    const finalLieu = (formData.get("lieu") as string) + 
+      (formData.get("complement_adresse") ? ` (${formData.get("complement_adresse")})` : "");
+
     const data = {
       nom: formData.get("nom"),
       date: formData.get("date"),
-      heure: formData.get("heure") + ":00", // Append seconds for time format
-      lieu: formData.get("lieu"),
+      heure: formData.get("heure") + ":00", 
+      lieu: finalLieu,
       prix: parseInt(formData.get("prix") as string, 10),
       jauge_max: parseInt(formData.get("jauge_max") as string, 10),
       description_ambiance: formData.get("description_ambiance"),
@@ -227,7 +336,7 @@ export default function Home() {
 
     } catch (error) {
       console.error(error);
-      alert("Une erreur est survenue.");
+      alert("Une erreur est survenue lors de la création de l'événement.");
     } finally {
       setLoading(false);
     }
@@ -273,9 +382,9 @@ export default function Home() {
           {!success ? (
             <form ref={formRef} onSubmit={handleSubmit} className="glass rounded-3xl overflow-hidden relative min-h-[640px] flex flex-col border border-white/5 animate-item">
               
-              {/* Instagram-style story indicator at the top */}
+              {/* Split story indicators for 5 steps */}
               <div className="absolute top-6 left-6 right-6 z-20 flex gap-2">
-                {[1, 2, 3, 4].map((s) => (
+                {[1, 2, 3, 4, 5].map((s) => (
                   <div key={s} className="h-1 flex-1 bg-white/10 rounded-full overflow-hidden">
                     <div 
                       className={`h-full bg-gradient-to-r from-[#84CC16] to-[#a3e635] transition-all duration-300 ${
@@ -324,35 +433,81 @@ export default function Home() {
                   className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between"
                   style={{ display: "none" }}
                 >
-                  <div className="space-y-6 flex-1 flex flex-col justify-center">
-                    <h2 className="text-2xl md:text-3xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight">Le Spot & Timing</h2>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Date</label>
-                        <input required name="date" type="date" className="step-2-input w-full bg-white/5 border-b border-white/20 py-3 px-4 text-white focus:outline-none focus:border-[#84CC16] transition-all [color-scheme:dark] text-sm rounded-lg" />
+                  <div className="space-y-4 flex-1 flex flex-col justify-center relative">
+                    <h2 className="text-xl md:text-2xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight">Le Spot & Timing</h2>
+                    
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="col-span-1">
+                        <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Date</label>
+                        <input required name="date" type="date" min={todayStr} className="step-2-input w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all [color-scheme:dark] text-xs rounded-lg" />
                       </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Heure</label>
-                        <input required name="heure" type="time" className="step-2-input w-full bg-white/5 border-b border-white/20 py-3 px-4 text-white focus:outline-none focus:border-[#84CC16] transition-all [color-scheme:dark] text-sm rounded-lg" />
+                      <div className="col-span-1">
+                        <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Début</label>
+                        <input required name="heure" type="time" className="step-2-input w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all [color-scheme:dark] text-xs rounded-lg" />
+                      </div>
+                      <div className="col-span-1">
+                        <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Fin <span className="text-[8px] text-gray-500 font-normal lowercase">(à peu près)</span></label>
+                        <input name="heure_fin" type="time" className="w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all [color-scheme:dark] text-xs rounded-lg" />
                       </div>
                     </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Lieu de la Vibe</label>
-                      <input required name="lieu" type="text" className="step-2-input w-full bg-white/5 border-b border-white/20 py-3 px-4 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-sm rounded-lg" placeholder="Ex: L'Acoustic, Zone 4..." />
-                      
+
+                    <div className="relative">
+                      <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Lieu de la Vibe</label>
+                      <div className="relative">
+                        <input 
+                          required 
+                          name="lieu" 
+                          type="text" 
+                          value={lieuVal}
+                          onChange={(e) => {
+                            setLieuVal(e.target.value);
+                            setShowSuggestions(true);
+                          }}
+                          onFocus={() => setShowSuggestions(true)}
+                          className="step-2-input w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" 
+                          placeholder="Chercher un lieu..." 
+                        />
+                        {searching && (
+                          <div className="absolute right-3 top-3 text-[10px] text-gray-500">...</div>
+                        )}
+                      </div>
+
+                      {/* Nominatim Suggestions dropdown */}
+                      {showSuggestions && suggestions.length > 0 && (
+                        <div className="absolute z-30 left-0 right-0 mt-1 bg-[#121124] border border-white/10 rounded-xl overflow-hidden shadow-2xl max-h-40 overflow-y-auto">
+                          {suggestions.map((item, idx) => (
+                            <div 
+                              key={idx} 
+                              onClick={() => {
+                                setLieuVal(item.display_name);
+                                setShowSuggestions(false);
+                              }}
+                              className="px-3 py-2 hover:bg-[#84CC16] hover:text-black cursor-pointer text-[10px] text-gray-300 border-b border-white/5 last:border-0 truncate font-medium"
+                            >
+                              {item.display_name}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
                       {/* Neighborhood suggestion badges */}
-                      <div className="flex flex-wrap gap-2 mt-3">
+                      <div className="flex flex-wrap gap-1.5 mt-2">
                         {["Marcory", "Cocody", "Angré", "Zone 4", "Plateau"].map((neighborhood) => (
                           <button
                             key={neighborhood}
                             type="button"
                             onClick={() => setLieuValue(neighborhood)}
-                            className="text-xs bg-white/5 hover:bg-[#84CC16] hover:text-black transition-all px-3 py-1.5 rounded-full text-gray-300 font-medium"
+                            className="text-[10px] bg-white/5 hover:bg-[#84CC16] hover:text-black transition-all px-2.5 py-1 rounded-full text-gray-300 font-medium"
                           >
                             {neighborhood}
                           </button>
                         ))}
                       </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Complément d'adresse</label>
+                      <input name="complement_adresse" type="text" className="w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" placeholder="Ex: En face de la pharmacie..." />
                     </div>
                   </div>
 
@@ -360,14 +515,14 @@ export default function Home() {
                     <button 
                       type="button" 
                       onClick={handlePrev} 
-                      className="w-1/3 bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center border-0"
+                      className="w-1/3 bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center border-0 text-sm"
                     >
                       Retour
                     </button>
                     <button 
                       type="button"
                       onClick={handleNext}
-                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:shadow-[0_0_25px_rgba(132,204,22,0.5)] border-0"
+                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:shadow-[0_0_25px_rgba(132,204,22,0.5)] border-0 text-sm"
                     >
                       On valide 🚀
                     </button>
@@ -385,7 +540,17 @@ export default function Home() {
                     
                     <div>
                       <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Prix du ticket (FCFA)</label>
-                      <input required name="prix" type="number" min="0" className="step-3-input w-full bg-white/5 border-b border-white/20 py-3 px-4 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-sm rounded-lg" placeholder="Saisir le prix ou choisir..." />
+                      <input 
+                        required 
+                        name="prix" 
+                        type="number" 
+                        min="0" 
+                        step="1"
+                        onKeyDown={blockInvalidNumberChars}
+                        onChange={sanitizeNumberInput}
+                        className="step-3-input w-full bg-white/5 border-b border-white/20 py-3 px-4 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-sm rounded-lg" 
+                        placeholder="Saisir le prix ou choisir..." 
+                      />
                       
                       {/* Price suggestions */}
                       <div className="flex flex-wrap gap-2 mt-3">
@@ -409,7 +574,17 @@ export default function Home() {
 
                     <div>
                       <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Jauge Maximale (Nombre de places)</label>
-                      <input required name="jauge_max" type="number" min="1" className="step-3-input w-full bg-white/5 border-b border-white/20 py-3 px-4 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-sm rounded-lg" placeholder="Ex: 100, 250..." />
+                      <input 
+                        required 
+                        name="jauge_max" 
+                        type="number" 
+                        min="1" 
+                        step="1"
+                        onKeyDown={blockInvalidNumberChars}
+                        onChange={sanitizeNumberInput}
+                        className="step-3-input w-full bg-white/5 border-b border-white/20 py-3 px-4 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-sm rounded-lg" 
+                        placeholder="Ex: 100, 250..." 
+                      />
                     </div>
                   </div>
 
@@ -417,14 +592,14 @@ export default function Home() {
                     <button 
                       type="button" 
                       onClick={handlePrev} 
-                      className="w-1/3 bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center border-0"
+                      className="w-1/3 bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center border-0 text-sm"
                     >
                       Retour
                     </button>
                     <button 
                       type="button"
                       onClick={handleNext}
-                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:shadow-[0_0_25px_rgba(132,204,22,0.5)] border-0"
+                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:shadow-[0_0_25px_rgba(132,204,22,0.5)] border-0 text-sm"
                     >
                       On valide 🚀
                     </button>
@@ -472,14 +647,115 @@ export default function Home() {
                     <button 
                       type="button" 
                       onClick={handlePrev} 
-                      className="w-1/3 bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center border-0"
+                      className="w-1/3 bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center border-0 text-sm"
+                    >
+                      Retour
+                    </button>
+                    <button 
+                      type="button"
+                      onClick={handleNext}
+                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:shadow-[0_0_25px_rgba(132,204,22,0.5)] border-0 text-sm"
+                    >
+                      On valide 🚀
+                    </button>
+                  </div>
+                </div>
+
+                {/* Etape 5 : Récapitulatif (Ticket Preview) */}
+                <div 
+                  ref={panel5Ref} 
+                  className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between"
+                  style={{ display: "none" }}
+                >
+                  <div className="space-y-4 flex-1 flex flex-col justify-center">
+                    <h2 className="text-xl md:text-2xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight">Récapitulatif de la Vibe</h2>
+                    
+                    {/* The Ticket card */}
+                    <div className="relative border border-white/10 rounded-2xl bg-black/40 overflow-hidden flex flex-col shadow-2xl">
+                      {/* Glow indicator at side */}
+                      <div className="absolute top-0 bottom-0 left-0 w-1.5 bg-[#84CC16]" />
+
+                      <div className="p-4 space-y-3">
+                        {/* Vibe Name */}
+                        <div className="border-b border-white/5 pb-2">
+                          <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">L'Événement</span>
+                          <h3 className="text-lg font-display font-extrabold text-white tracking-tight uppercase break-words">{recapData?.nom}</h3>
+                        </div>
+
+                        {/* Date & Time */}
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                          <div>
+                            <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Date</span>
+                            <p className="text-white font-medium">
+                              {recapData?.date ? new Date(recapData.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' }) : ""}
+                            </p>
+                          </div>
+                          <div>
+                            <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Timing</span>
+                            <p className="text-white font-medium">
+                              {recapData?.heure} {recapData?.heure_fin ? `à ${recapData.heure_fin}` : ""}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Lieu */}
+                        <div className="text-xs">
+                          <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Lieu</span>
+                          <p className="text-white font-medium truncate">{recapData?.lieu}</p>
+                          {recapData?.complement && (
+                            <p className="text-gray-400 italic text-[10px] mt-0.5">{recapData.complement}</p>
+                          )}
+                        </div>
+
+                        {/* Price & Max seats */}
+                        <div className="grid grid-cols-2 gap-2 text-xs border-t border-white/5 pt-2">
+                          <div>
+                            <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Prix</span>
+                            <p className="text-[#84CC16] font-bold">
+                              {recapData?.prix === "0" || !recapData?.prix ? "GRATUIT" : `${recapData?.prix} FCFA`}
+                            </p>
+                          </div>
+                          <div>
+                            <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Jauge Max</span>
+                            <p className="text-white font-bold">{recapData?.jauge} places</p>
+                          </div>
+                        </div>
+                        
+                        {/* Wave Number */}
+                        <div className="text-xs">
+                          <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Wave de Réception</span>
+                          <p className="text-gray-300 font-mono font-medium">{recapData?.wave}</p>
+                        </div>
+                      </div>
+
+                      {/* Ticket Tear-off dashed divider */}
+                      <div className="relative border-t border-dashed border-white/20 my-1 mx-2 flex justify-between items-center">
+                        <div className="absolute -left-4 w-4 h-4 bg-[#080711] border border-white/5 rounded-full z-10" />
+                        <div className="absolute -right-4 w-4 h-4 bg-[#080711] border border-white/5 rounded-full z-10" />
+                      </div>
+
+                      {/* Tear-off section */}
+                      <div className="p-3 bg-white/5 text-center text-[10px] text-gray-400 flex flex-col justify-center items-center">
+                        <span className="uppercase tracking-widest font-bold text-gray-500 mb-1">Le Mood</span>
+                        <p className="italic text-gray-300 text-center max-w-[200px] truncate">
+                          {recapData?.desc || "Zéro friction. Que de la vibe. 🔥"}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-4 flex gap-4">
+                    <button 
+                      type="button" 
+                      onClick={handlePrev} 
+                      className="w-1/3 bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center border-0 text-sm"
                     >
                       Retour
                     </button>
                     <button 
                       disabled={loading} 
                       type="submit" 
-                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:shadow-[0_0_25px_rgba(132,204,22,0.5)] border-0 disabled:opacity-50"
+                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:shadow-[0_0_25px_rgba(132,204,22,0.5)] border-0 text-sm disabled:opacity-50"
                     >
                       {loading ? "Lancement..." : "Envoie la Vibe ⚡"}
                     </button>
@@ -534,4 +810,3 @@ export default function Home() {
     </>
   );
 }
-
