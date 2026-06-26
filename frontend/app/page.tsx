@@ -53,6 +53,11 @@ export default function Home() {
   const [showDresscode, setShowDresscode] = useState(false);
   const dresscodeRef = useRef<HTMLDivElement>(null);
 
+  // Sticker rotation & selection states for badges
+  const [activePrice, setActivePrice] = useState<number | null>(null);
+  const [activeNeighborhood, setActiveNeighborhood] = useState<string | null>(null);
+  const [badgeRotations, setBadgeRotations] = useState<{[key: string]: number}>({});
+
   // Date limit: Min is today
   const [todayStr, setTodayStr] = useState("");
   useEffect(() => {
@@ -554,6 +559,28 @@ export default function Home() {
     }
   };
 
+  // Sticker badge click handler with dynamic rotation angle
+  const handleBadgeSelect = (value: number | string, type: 'price' | 'neighborhood', idx: number) => {
+    const angle = Math.random() * 6 - 3;
+    const key = `${type}-${idx}`;
+    setBadgeRotations(prev => ({ ...prev, [key]: angle }));
+
+    if (type === 'price') {
+      setActivePrice(value as number);
+      setPriceValue(value as number);
+    } else {
+      setActiveNeighborhood(value as string);
+      setLieuValue(value as string);
+    }
+  };
+
+  const glassStyle = {
+    background: "rgba(0, 0, 0, 0.45)",
+    backdropFilter: "blur(12px)",
+    WebkitBackdropFilter: "blur(12px)",
+    border: "1px solid rgba(255, 255, 255, 0.1)"
+  };
+
   return (
     <>
       {showSplash && (
@@ -575,7 +602,10 @@ export default function Home() {
       {/* Confirmation Modal 1: Step 2 Nuit Blanche Confirmation */}
       {showTimeModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="glass rounded-3xl p-6 max-w-sm w-full border border-white/10 text-center space-y-4">
+          <div 
+            style={glassStyle} 
+            className="rounded-3xl p-6 max-w-sm w-full text-center space-y-4"
+          >
             <div className="mx-auto w-12 h-12 rounded-full bg-[#84CC16]/10 flex items-center justify-center">
               <Moon className="h-6 w-6 text-[#84CC16]" />
             </div>
@@ -612,7 +642,10 @@ export default function Home() {
       {/* Confirmation Modal 2: Step 3 Price & Jauge */}
       {showPriceModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="glass rounded-3xl p-6 max-w-sm w-full border border-white/10 text-center space-y-4">
+          <div 
+            style={glassStyle} 
+            className="rounded-3xl p-6 max-w-sm w-full text-center space-y-4"
+          >
             <div className="mx-auto w-12 h-12 rounded-full bg-[#84CC16]/10 flex items-center justify-center">
               <Tag className="h-6 w-6 text-[#84CC16]" />
             </div>
@@ -648,7 +681,10 @@ export default function Home() {
       {/* Confirmation Modal 3: Step 4 Wave Reception Number */}
       {showPhoneModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="glass rounded-3xl p-6 max-w-sm w-full border border-white/10 text-center space-y-4">
+          <div 
+            style={glassStyle} 
+            className="rounded-3xl p-6 max-w-sm w-full text-center space-y-4"
+          >
             <div className="mx-auto w-12 h-12 rounded-full bg-[#84CC16]/10 flex items-center justify-center">
               <Phone className="h-6 w-6 text-[#84CC16]" />
             </div>
@@ -698,17 +734,12 @@ export default function Home() {
           {!success ? (
             <form ref={formRef} onSubmit={handleSubmit} className="glass rounded-3xl overflow-hidden relative min-h-[580px] flex flex-col border border-white/5 animate-item flex-1">
               
-              {/* Split story indicators for 5 steps */}
-              <div className="absolute top-6 left-6 right-6 z-20 flex gap-2">
-                {[1, 2, 3, 4, 5].map((s) => (
-                  <div key={s} className="h-1 flex-1 bg-white/10 rounded-full overflow-hidden">
-                    <div 
-                      className={`h-full bg-gradient-to-r from-[#84CC16] to-[#a3e635] transition-all duration-300 ${
-                        s <= step ? 'w-full' : 'w-0'
-                      }`}
-                    />
-                  </div>
-                ))}
+              {/* Laser Progress Bar */}
+              <div className="absolute top-0 left-0 right-0 h-1 bg-white/5 overflow-hidden z-20">
+                <div 
+                  className="h-full bg-gradient-to-r from-[#06B6D4] to-[#84CC16] transition-all duration-500 ease-out shadow-[0_0_10px_#06B6D4]"
+                  style={{ width: `${(step / 5) * 100}%` }}
+                />
               </div>
 
               {/* Steps panels container */}
@@ -720,7 +751,19 @@ export default function Home() {
                   className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between"
                   style={{ display: "flex" }}
                 >
-                  <div className="flex flex-col items-center justify-center flex-1 py-10">
+                  {/* Stroke Text background */}
+                  <div 
+                    className="absolute bottom-6 right-6 text-[12rem] font-display font-black select-none pointer-events-none z-0 opacity-15"
+                    style={{
+                      WebkitTextStroke: "1px rgba(255, 255, 255, 0.1)",
+                      color: "transparent",
+                      lineHeight: 1
+                    }}
+                  >
+                    01
+                  </div>
+
+                  <div className="flex flex-col items-center justify-center flex-1 py-10 relative z-10">
                     <div className="mx-auto w-12 h-12 rounded-full bg-[#84CC16]/10 flex items-center justify-center mb-4 stagger-item">
                       <Flame className="h-6 w-6 text-[#84CC16]" />
                     </div>
@@ -737,7 +780,7 @@ export default function Home() {
                     />
                   </div>
 
-                  <div className="pt-4 stagger-item">
+                  <div className="pt-4 stagger-item relative z-10">
                     <button 
                       type="button"
                       onClick={handleNext}
@@ -756,7 +799,19 @@ export default function Home() {
                   className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between"
                   style={{ display: "none" }}
                 >
-                  <div className="space-y-4 flex-1 flex flex-col justify-center relative">
+                  {/* Stroke Text background */}
+                  <div 
+                    className="absolute bottom-6 right-6 text-[12rem] font-display font-black select-none pointer-events-none z-0 opacity-15"
+                    style={{
+                      WebkitTextStroke: "1px rgba(255, 255, 255, 0.1)",
+                      color: "transparent",
+                      lineHeight: 1
+                    }}
+                  >
+                    02
+                  </div>
+
+                  <div className="space-y-4 flex-1 flex flex-col justify-center relative z-10">
                     <div className="mx-auto w-12 h-12 rounded-full bg-[#84CC16]/10 flex items-center justify-center mb-1 stagger-item">
                       <MapPin className="h-6 w-6 text-[#84CC16]" />
                     </div>
@@ -861,16 +916,26 @@ export default function Home() {
 
                       {/* Neighborhood suggestion badges */}
                       <div className="flex flex-wrap gap-1.5 mt-2">
-                        {["Marcory", "Cocody", "Angré", "Zone 4", "Plateau"].map((neighborhood) => (
-                          <button
-                            key={neighborhood}
-                            type="button"
-                            onClick={() => setLieuValue(neighborhood)}
-                            className="text-[10px] bg-white/5 hover:bg-[#84CC16] hover:text-black transition-all px-2.5 py-1 rounded-full text-gray-300 font-medium"
-                          >
-                            {neighborhood}
-                          </button>
-                        ))}
+                        {["Marcory", "Cocody", "Angré", "Zone 4", "Plateau"].map((neighborhood, idx) => {
+                          const isSel = activeNeighborhood === neighborhood;
+                          const rot = badgeRotations[`neighborhood-${idx}`] || 0;
+                          return (
+                            <button
+                              key={neighborhood}
+                              type="button"
+                              onClick={() => handleBadgeSelect(neighborhood, 'neighborhood', idx)}
+                              style={{
+                                transform: isSel ? `scale(1.05) rotate(${rot}deg)` : 'scale(1) rotate(0deg)',
+                                borderColor: isSel ? '#84CC16' : 'rgba(255,255,255,0.1)',
+                                boxShadow: isSel ? '0 0 15px rgba(132, 204, 22, 0.4)' : 'none',
+                                transition: 'all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)'
+                              }}
+                              className="text-[10px] bg-white/5 border border-transparent px-2.5 py-1 rounded-full text-gray-300 font-medium"
+                            >
+                              {neighborhood}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
 
@@ -887,7 +952,7 @@ export default function Home() {
                     </div>
                   </div>
 
-                  <div className="pt-4 flex gap-4 stagger-item">
+                  <div className="pt-4 flex gap-4 stagger-item relative z-10">
                     <button 
                       type="button" 
                       onClick={handlePrev} 
@@ -913,7 +978,19 @@ export default function Home() {
                   className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between"
                   style={{ display: "none" }}
                 >
-                  <div className="space-y-6 flex-1 flex flex-col justify-center">
+                  {/* Stroke Text background */}
+                  <div 
+                    className="absolute bottom-6 right-6 text-[12rem] font-display font-black select-none pointer-events-none z-0 opacity-15"
+                    style={{
+                      WebkitTextStroke: "1px rgba(255, 255, 255, 0.1)",
+                      color: "transparent",
+                      lineHeight: 1
+                    }}
+                  >
+                    03
+                  </div>
+
+                  <div className="space-y-6 flex-1 flex flex-col justify-center relative z-10">
                     <div className="mx-auto w-12 h-12 rounded-full bg-[#84CC16]/10 flex items-center justify-center mb-1 stagger-item">
                       <Tag className="h-6 w-6 text-[#84CC16]" />
                     </div>
@@ -935,23 +1012,33 @@ export default function Home() {
                         placeholder="Saisir le prix ou choisir..." 
                       />
                       
-                      {/* Price suggestions */}
+                      {/* Price suggestions with sticker-style selection */}
                       <div className="flex flex-wrap gap-2 mt-3">
                         {[
                           { label: "Gratuit", value: 0 },
                           { label: "2 000 FCFA", value: 2000 },
                           { label: "5 000 FCFA", value: 5000 },
                           { label: "10 000 FCFA", value: 10000 }
-                        ].map((price) => (
-                          <button
-                            key={price.label}
-                            type="button"
-                            onClick={() => setPriceValue(price.value)}
-                            className="text-xs bg-white/5 hover:bg-[#84CC16] hover:text-black transition-all px-3 py-1.5 rounded-full text-gray-300 font-medium"
-                          >
-                            {price.label}
-                          </button>
-                        ))}
+                        ].map((price, idx) => {
+                          const isSel = activePrice === price.value;
+                          const rot = badgeRotations[`price-${idx}`] || 0;
+                          return (
+                            <button
+                              key={price.label}
+                              type="button"
+                              onClick={() => handleBadgeSelect(price.value, 'price', idx)}
+                              style={{
+                                transform: isSel ? `scale(1.05) rotate(${rot}deg)` : 'scale(1) rotate(0deg)',
+                                borderColor: isSel ? '#84CC16' : 'rgba(255,255,255,0.1)',
+                                boxShadow: isSel ? '0 0 15px rgba(132, 204, 22, 0.4)' : 'none',
+                                transition: 'all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)'
+                              }}
+                              className="text-xs bg-white/5 border border-transparent px-3 py-1.5 rounded-full text-gray-300 font-medium"
+                            >
+                              {price.label}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
 
@@ -973,7 +1060,7 @@ export default function Home() {
                     </div>
                   </div>
 
-                  <div className="pt-4 flex gap-4 stagger-item">
+                  <div className="pt-4 flex gap-4 stagger-item relative z-10">
                     <button 
                       type="button" 
                       onClick={handlePrev} 
@@ -999,7 +1086,19 @@ export default function Home() {
                   className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between"
                   style={{ display: "none" }}
                 >
-                  <div className="space-y-4 flex-1 flex flex-col justify-center">
+                  {/* Stroke Text background */}
+                  <div 
+                    className="absolute bottom-6 right-6 text-[12rem] font-display font-black select-none pointer-events-none z-0 opacity-15"
+                    style={{
+                      WebkitTextStroke: "1px rgba(255, 255, 255, 0.1)",
+                      color: "transparent",
+                      lineHeight: 1
+                    }}
+                  >
+                    04
+                  </div>
+
+                  <div className="space-y-4 flex-1 flex flex-col justify-center relative z-10">
                     <div className="mx-auto w-10 h-10 rounded-full bg-[#84CC16]/10 flex items-center justify-center stagger-item">
                       <Sparkles className="h-5 w-5 text-[#84CC16]" />
                     </div>
@@ -1123,7 +1222,7 @@ export default function Home() {
                     </div>
                   </div>
 
-                  <div className="pt-4 flex gap-4 stagger-item">
+                  <div className="pt-4 flex gap-4 stagger-item relative z-10">
                     <button 
                       type="button" 
                       onClick={handlePrev} 
@@ -1149,7 +1248,19 @@ export default function Home() {
                   className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between"
                   style={{ display: "none" }}
                 >
-                  <div className="space-y-4 flex-1 flex flex-col justify-center">
+                  {/* Stroke Text background */}
+                  <div 
+                    className="absolute bottom-6 right-6 text-[12rem] font-display font-black select-none pointer-events-none z-0 opacity-15"
+                    style={{
+                      WebkitTextStroke: "1px rgba(255, 255, 255, 0.1)",
+                      color: "transparent",
+                      lineHeight: 1
+                    }}
+                  >
+                    05
+                  </div>
+
+                  <div className="space-y-4 flex-1 flex flex-col justify-center relative z-10">
                     <h2 className="text-xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight stagger-item">Récapitulatif de la Vibe</h2>
                     
                     {/* The Ticket card */}
@@ -1241,7 +1352,7 @@ export default function Home() {
                     </div>
                   </div>
 
-                  <div className="pt-4 flex gap-4 stagger-item">
+                  <div className="pt-4 flex gap-4 stagger-item relative z-10">
                     <button 
                       type="button" 
                       onClick={handlePrev} 
