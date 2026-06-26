@@ -27,6 +27,10 @@ export default function Home() {
   const [step, setStep] = useState(1);
   const [showSplash, setShowSplash] = useState(true);
 
+  // Confirmation Modals states
+  const [showPriceModal, setShowPriceModal] = useState(false);
+  const [showPhoneModal, setShowPhoneModal] = useState(false);
+
   // Date limit: Min is today
   const [todayStr, setTodayStr] = useState("");
   useEffect(() => {
@@ -49,6 +53,21 @@ export default function Home() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Phone input formatting (Ivorian 10 digits)
+  const [phoneVal, setPhoneVal] = useState("");
+
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    let digits = e.target.value.replace(/\D/g, "");
+    if (digits.length > 10) {
+      digits = digits.slice(0, 10);
+    }
+    const parts = [];
+    for (let i = 0; i < digits.length; i += 2) {
+      parts.push(digits.slice(i, i + 2));
+    }
+    setPhoneVal(parts.join(" "));
+  };
 
   // Debounced geocoding search
   useEffect(() => {
@@ -195,6 +214,13 @@ export default function Home() {
         return false;
       }
     }
+
+    // Nuit Blanche block: if end time < start time, user MUST check seTermineLendemain
+    if (heureDebut && heureFin && heureFin < heureDebut && !seTermineLendemain) {
+      alert("Veuillez cocher la case pour confirmer que l'événement se termine le lendemain !");
+      return false;
+    }
+
     return true;
   };
 
@@ -213,9 +239,9 @@ export default function Home() {
   };
 
   const validateStep4 = () => {
-    const input = formRef.current?.querySelector('input[name="numero_wave"]') as HTMLInputElement;
-    if (input && !input.checkValidity()) {
-      input.reportValidity();
+    const digitsOnly = phoneVal.replace(/\s/g, "");
+    if (digitsOnly.length !== 10) {
+      alert("Le numéro ivoirien doit contenir exactement 10 chiffres !");
       return false;
     }
     return true;
@@ -232,7 +258,6 @@ export default function Home() {
     const complement = (form.querySelector('input[name="complement_adresse"]') as HTMLInputElement)?.value || "";
     const prix = (form.querySelector('input[name="prix"]') as HTMLInputElement)?.value || "0";
     const jauge = (form.querySelector('input[name="jauge_max"]') as HTMLInputElement)?.value || "";
-    const wave = (form.querySelector('input[name="numero_wave"]') as HTMLInputElement)?.value || "";
     const desc = (form.querySelector('textarea[name="description_ambiance"]') as HTMLInputElement)?.value || "";
 
     setRecapData({ 
@@ -245,27 +270,31 @@ export default function Home() {
       complement, 
       prix, 
       jauge, 
-      wave, 
+      wave: "+225 " + phoneVal, 
       desc,
       previewUrl 
     });
   };
 
   const handleNext = () => {
-    let isValid = false;
-    if (step === 1) isValid = validateStep1();
-    else if (step === 2) isValid = validateStep2();
-    else if (step === 3) isValid = validateStep3();
-    else if (step === 4) isValid = validateStep4();
-    else if (step === 5) isValid = true;
-
-    if (isValid && step < 5) {
-      const nextStep = step + 1;
-      if (nextStep === 5) {
-        updateRecapData();
+    if (step === 1) {
+      if (validateStep1()) {
+        animateTransition(1, 2);
+        setStep(2);
       }
-      animateTransition(step, nextStep);
-      setStep(nextStep);
+    } else if (step === 2) {
+      if (validateStep2()) {
+        animateTransition(2, 3);
+        setStep(3);
+      }
+    } else if (step === 3) {
+      if (validateStep3()) {
+        setShowPriceModal(true); // Intercept Step 3 with Modal
+      }
+    } else if (step === 4) {
+      if (validateStep4()) {
+        setShowPhoneModal(true); // Intercept Step 4 with Modal
+      }
     }
   };
 
@@ -340,9 +369,11 @@ export default function Home() {
     setLoading(true);
 
     const formData = new FormData(e.currentTarget);
-    const waveNum = formData.get("numero_wave") as string;
     const finalLieu = (formData.get("lieu") as string) + 
       (formData.get("complement_adresse") ? ` (${formData.get("complement_adresse")})` : "");
+
+    // Database phone value is formatted with +225 prefix and no spaces
+    const waveNum = "+225" + phoneVal.replace(/\s/g, "");
 
     const data = {
       nom: formData.get("nom"),
@@ -415,6 +446,73 @@ export default function Home() {
               Chap<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#84CC16] to-[#F43F5E]">Event</span>
             </h1>
             <p className="text-gray-400 text-sm tracking-widest uppercase">Zéro friction. Que de la vibe.</p>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Modal 1: Step 3 Price & Jauge */}
+      {showPriceModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="glass rounded-3xl p-6 max-w-sm w-full border border-white/10 text-center space-y-4">
+            <h3 className="text-lg font-display font-black text-[#84CC16] uppercase">Confirmation</h3>
+            <p className="text-xs text-gray-300">
+              Confirmes-tu que le prix du ticket est de <strong className="text-white text-sm">{(formRef.current?.querySelector('input[name="prix"]') as HTMLInputElement)?.value || 0} FCFA</strong> pour une jauge maximale de <strong className="text-white text-sm">{(formRef.current?.querySelector('input[name="jauge_max"]') as HTMLInputElement)?.value || 0} places</strong> ?
+            </p>
+            <div className="flex gap-3 pt-2">
+              <button 
+                type="button" 
+                onClick={() => setShowPriceModal(false)}
+                className="flex-1 bg-white/10 hover:bg-white/20 text-white font-bold py-2.5 rounded-xl text-xs transition-all border-0"
+              >
+                Modifier
+              </button>
+              <button 
+                type="button"
+                onClick={() => {
+                  setShowPriceModal(false);
+                  const nextStep = 4;
+                  animateTransition(3, nextStep);
+                  setStep(nextStep);
+                }}
+                className="flex-1 bg-[#84CC16] text-black font-bold py-2.5 rounded-xl text-xs hover:bg-[#a3e635] transition-all border-0 shadow-[0_0_15px_rgba(132,204,22,0.3)]"
+              >
+                Confirmer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Modal 2: Step 4 Wave Reception Number */}
+      {showPhoneModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="glass rounded-3xl p-6 max-w-sm w-full border border-white/10 text-center space-y-4">
+            <h3 className="text-lg font-display font-black text-[#84CC16] uppercase">Vérification de Réception</h3>
+            <p className="text-xs text-gray-300">
+              Confirmes-tu que les revenus seront envoyés sur le compte associé au numéro <strong className="text-white text-sm font-mono">+225 {phoneVal}</strong> ?
+            </p>
+            <div className="flex gap-3 pt-2">
+              <button 
+                type="button" 
+                onClick={() => setShowPhoneModal(false)}
+                className="flex-1 bg-white/10 hover:bg-white/20 text-white font-bold py-2.5 rounded-xl text-xs transition-all border-0"
+              >
+                Modifier
+              </button>
+              <button 
+                type="button"
+                onClick={() => {
+                  setShowPhoneModal(false);
+                  updateRecapData();
+                  const nextStep = 5;
+                  animateTransition(4, nextStep);
+                  setStep(nextStep);
+                }}
+                className="flex-1 bg-[#84CC16] text-black font-bold py-2.5 rounded-xl text-xs hover:bg-[#a3e635] transition-all border-0 shadow-[0_0_15px_rgba(132,204,22,0.3)]"
+              >
+                Confirmer
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -750,11 +848,22 @@ export default function Home() {
 
                     <div>
                       <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Numéro Wave de réception</label>
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      
+                      {/* Fixed prefix visual field */}
+                      <div className="relative flex items-center bg-white/5 border-b border-white/20 rounded-lg pr-4">
+                        <div className="pl-3 pr-2 flex items-center pointer-events-none gap-1 border-r border-white/10 mr-2 py-3">
                           <Phone className="h-4 w-4 text-gray-400" />
+                          <span className="text-xs font-bold text-[#84CC16]">+225</span>
                         </div>
-                        <input required name="numero_wave" type="tel" className="w-full bg-white/5 border-b border-white/20 py-3 pl-9 pr-4 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" placeholder="07 XX XX XX XX" />
+                        <input 
+                          required 
+                          name="numero_wave" 
+                          type="tel" 
+                          value={phoneVal}
+                          onChange={handlePhoneChange}
+                          className="flex-1 bg-transparent py-3 text-white placeholder-gray-500 focus:outline-none text-xs font-mono" 
+                          placeholder="07 00 00 00 00" 
+                        />
                       </div>
                     </div>
                   </div>
