@@ -1,6 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Response
+from fastapi import APIRouter, Depends, HTTPException, status, Response, Request, Header
 from sqlalchemy.orm import Session
 import secrets
+import uuid
+import hmac
+import hashlib
 
 from database import SessionLocal
 import models
@@ -109,7 +112,7 @@ def buy_ticket(token_public: str, request: schemas.TicketBuyRequest, db: Session
         raise HTTPException(status_code=400, detail="Guichet fermé, plus de places disponibles !")
 
     # Create Ticket with 'pending' status
-    ref = f"TK-{secrets.token_hex(4).upper()}"
+    ref = str(uuid.uuid4())
     db_ticket = models.Ticket(
         evenement_id=evenement.id,
         nom_acheteur=request.nom_acheteur,
@@ -130,7 +133,18 @@ def buy_ticket(token_public: str, request: schemas.TicketBuyRequest, db: Session
 
 
 @router.post("/webhook/cinetpay")
-def webhook_cinetpay(payload: dict, db: Session = Depends(get_db)):
+async def webhook_cinetpay(request: Request, db: Session = Depends(get_db)):
+    signature = request.headers.get("x-token")
+    if not signature:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    payload_bytes = await request.body()
+    secret = b"cinetpay_secret" # In production, use os.environ.get("CINETPAY_SECRET")
+    expected_signature = hmac.new(secret, payload_bytes, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(signature, expected_signature):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    payload = await request.json()
     # Payload format: {"transaction_id": "TK-XXXXXX", "status": "SUCCESS"}
     ref = payload.get("transaction_id")
     status_str = payload.get("status")
@@ -235,4 +249,22 @@ def get_admin_event(token_admin: str, db: Session = Depends(get_db)):
         "token_public": lien.token_public
     }
 
+@router.post("/scan/{ticket_uuid}")
+def scan_ticket(ticket_uuid: str, authorization: str = Header(...), db: Session = Depends(get_db)):
+    lien = db.query(models.LienAcces).filter(models.LienAcces.token_portier == authorization).first()
+    if not lien:
+        raise HTTPException(status_code=401, detail="Jeton contrôleur invalide")
 
+    ticket = db.query(models.Ticket).filter(models.Ticket.reference == ticket_uuid).first()
+    if not ticket or ticket.evenement_id != lien.evenement_id:
+        raise HTTPException(status_code=404, detail="Ticket introuvable pour cet événement")
+
+    if ticket.statut in ["scanned", "boisson_recuperee"]:
+        raise HTTPException(status_code=400, detail="Ticket déjà scanné")
+
+    if ticket.statut != "paid" and ticket.statut != "valide":
+        raise HTTPException(status_code=400, detail="Ticket non valide ou impayé")
+
+    ticket.statut = "scanned"
+    db.commit()
+    return {"status": "success", "message": "Ticket valide", "ticket": {"nom": ticket.nom_acheteur, "prenom": ticket.prenom_acheteur}}

@@ -1,6 +1,7 @@
+import uuid
 from sqlalchemy import Column, Integer, String, Date, Time, Text, ForeignKey, JSON, Boolean, Float
 from sqlalchemy.orm import relationship
-from .database import Base
+from database import Base
 
 class Evenement(Base):
     __tablename__ = "evenements"
@@ -37,7 +38,7 @@ class LienAcces(Base):
 class Ticket(Base):
     __tablename__ = "tickets"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(String, primary_key=True, index=True, default=lambda: str(uuid.uuid4()))
     evenement_id = Column(Integer, ForeignKey("evenements.id", ondelete="CASCADE"), nullable=False)
     nom_acheteur = Column(String, nullable=False)
     prenom_acheteur = Column(String, nullable=False)

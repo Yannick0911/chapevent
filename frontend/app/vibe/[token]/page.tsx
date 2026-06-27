@@ -77,7 +77,13 @@ export default function PublicVibePage() {
   // Success ticket receipt state
   const [ticket, setTicket] = useState<TicketDetails | null>(null);
 
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+  const getApiUrl = () => {
+    if (typeof window === "undefined") {
+      return "http://backend:8000";
+    }
+    return process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+  };
+  const API_URL = getApiUrl();
 
   // Phone number mask
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -247,15 +253,29 @@ export default function PublicVibePage() {
 
     try {
       // POST directly to CinetPay webhook mock endpoint
+      const payloadData = {
+        transaction_id: currentReference,
+        status: "SUCCESS"
+      };
+      const payloadString = JSON.stringify(payloadData);
+      
+      const encoder = new TextEncoder();
+      const key = await crypto.subtle.importKey(
+        "raw", encoder.encode("cinetpay_secret"),
+        { name: "HMAC", hash: "SHA-256" },
+        false, ["sign"]
+      );
+      const signatureBuffer = await crypto.subtle.sign("HMAC", key, encoder.encode(payloadString));
+      const signatureArray = Array.from(new Uint8Array(signatureBuffer));
+      const signatureHex = signatureArray.map(b => b.toString(16).padStart(2, '0')).join('');
+
       const res = await fetch(`${API_URL}/events/webhook/cinetpay`, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          "x-token": signatureHex
         },
-        body: JSON.stringify({
-          transaction_id: currentReference,
-          status: "SUCCESS"
-        })
+        body: payloadString
       });
 
       if (!res.ok) throw new Error("Échec de la validation CinetPay");

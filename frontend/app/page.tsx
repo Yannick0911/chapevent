@@ -456,8 +456,8 @@ export default function Home() {
       
       const baseUrl = window.location.origin;
       setLinks({
-        public: `${baseUrl}/e/${result.token_public}`,
-        admin: `${baseUrl}/admin/${result.token_admin}`,
+        public: `${baseUrl}/vibe/${result.token_public}`,
+        admin: `${baseUrl}/dashboard/${result.token_admin}`,
         portier: `${baseUrl}/scan/${result.token_portier}`,
       });
       setSuccess(true);

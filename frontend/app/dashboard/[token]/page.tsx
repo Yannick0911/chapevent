@@ -15,7 +15,9 @@ import {
   Clock, 
   ArrowLeft,
   Loader2,
-  FileCheck
+  FileCheck,
+  Zap,
+  Info
 } from "lucide-react";
 
 interface AdminEventDetails {
@@ -41,21 +43,29 @@ export default function OrganizerDashboard() {
   const token = params.token as string;
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const jaugeBarRef = useRef<HTMLDivElement>(null);
-  const kycAlertRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   const [event, setEvent] = useState<AdminEventDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Mouse coordinate state for 3D card tilt
+  const [coords, setCoords] = useState({ x: 0, y: 0 });
 
   // KYC file state
   const [kycFile, setKycFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadSuccess, setUploadSuccess] = useState(false);
 
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+  const getApiUrl = () => {
+    if (typeof window === "undefined") {
+      return "http://backend:8000";
+    }
+    return process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+  };
 
-  // Fetch Admin event data
+  const API_URL = getApiUrl();
+
   const fetchEventData = async () => {
     try {
       const res = await fetch(`${API_URL}/events/admin/${token}`);
@@ -73,44 +83,52 @@ export default function OrganizerDashboard() {
 
   useEffect(() => {
     fetchEventData();
-  }, [token, API_URL]);
+  }, [token]);
 
-  // Entrance and alert animations
+  // Red neon heartbeat overlay glow animation using GSAP if KYC is locked
+  useEffect(() => {
+    if (event && event.solde_virtuel > 0 && !event.is_kyc_verified) {
+      gsap.fromTo(
+        ".kyc-glow-overlay",
+        { opacity: 0.1 },
+        { opacity: 0.35, duration: 2.2, repeat: -1, yoyo: true, ease: "sine.inOut" }
+      );
+    }
+  }, [event]);
+
+  // Entrance typography animations
   useEffect(() => {
     if (event && containerRef.current) {
       const q = gsap.utils.selector(containerRef);
       
-      // Entrance stagger
       gsap.fromTo(
         q(".stagger-item"),
-        { y: 30, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.6, stagger: 0.1, ease: "power2.out" }
+        { y: 35, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.8, stagger: 0.1, ease: "power3.out" }
       );
 
-      // Glow pulse on dynamic progress bar
-      if (jaugeBarRef.current) {
-        gsap.to(jaugeBarRef.current, {
-          boxShadow: "0 0 15px rgba(6, 182, 212, 0.8)",
-          duration: 1,
-          repeat: -1,
-          yoyo: true,
-          ease: "sine.inOut"
-        });
-      }
-
-      // KYC Heartbeat Glow Warning Alert (orange-red)
-      if (kycAlertRef.current) {
-        gsap.to(kycAlertRef.current, {
-          boxShadow: "0 0 20px rgba(244, 63, 94, 0.6)",
-          borderColor: "rgba(244, 63, 94, 0.8)",
-          duration: 0.8,
-          repeat: -1,
-          yoyo: true,
-          ease: "sine.inOut"
-        });
+      // Pulse title glow
+      if (titleRef.current) {
+        gsap.fromTo(
+          titleRef.current,
+          { textShadow: "0 0 10px rgba(132, 204, 22, 0.1)" },
+          { textShadow: "0 0 20px rgba(132, 204, 22, 0.6)", duration: 1.5, repeat: -1, yoyo: true, ease: "sine.inOut" }
+        );
       }
     }
   }, [event]);
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5; // range [-0.5, 0.5]
+    const y = (e.clientY - rect.top) / rect.height - 0.5;  // range [-0.5, 0.5]
+    setCoords({ x, y });
+  };
+
+  const handleMouseLeave = () => {
+    setCoords({ x: 0, y: 0 });
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -145,7 +163,6 @@ export default function OrganizerDashboard() {
 
       setUploadSuccess(true);
       setKycFile(null);
-      // Refresh event details to remove KYC banner warning in real-time
       await fetchEventData();
     } catch (err: any) {
       alert(err.message);
@@ -155,20 +172,20 @@ export default function OrganizerDashboard() {
   };
 
   const glassStyle = {
-    background: "rgba(0, 0, 0, 0.45)",
-    backdropFilter: "blur(12px)",
-    WebkitBackdropFilter: "blur(12px)",
+    background: "rgba(255, 255, 255, 0.05)",
+    backdropFilter: "blur(20px)",
+    WebkitBackdropFilter: "blur(20px)",
     border: "1px solid rgba(255, 255, 255, 0.1)"
   };
 
-  const fillPercent = event ? Math.round((event.tickets_sold / event.jauge_max) * 100) : 0;
+  const isLocked = event ? (event.solde_virtuel > 0 && !event.is_kyc_verified) : false;
 
   if (loading) {
     return (
-      <div className="max-w-md mx-auto min-h-screen bg-[#080711] flex items-center justify-center text-white">
+      <div className="max-w-md mx-auto min-h-screen bg-[#050505] flex items-center justify-center text-white">
         <div className="text-center space-y-2">
           <Loader2 className="h-10 w-10 text-[#84CC16] animate-spin mx-auto" />
-          <p className="text-xs text-gray-400 uppercase tracking-widest">Chargement du dashboard...</p>
+          <p className="text-xs text-gray-400 uppercase tracking-widest font-black">Accès au Cockpit...</p>
         </div>
       </div>
     );
@@ -176,16 +193,16 @@ export default function OrganizerDashboard() {
 
   if (error || !event) {
     return (
-      <div className="max-w-md mx-auto min-h-screen bg-[#080711] flex items-center justify-center p-6 text-white text-center">
-        <div style={glassStyle} className="rounded-3xl p-6 space-y-4 w-full">
-          <AlertCircle className="h-12 w-12 text-[#F43F5E] mx-auto" />
-          <h2 className="text-lg font-display font-black text-white uppercase">Lien d'admin incorrect</h2>
-          <p className="text-xs text-gray-400">{error || "Vous n'avez pas accès à ces statistiques."}</p>
+      <div className="max-w-md mx-auto min-h-screen bg-[#050505] flex items-center justify-center p-6 text-white text-center">
+        <div style={glassStyle} className="rounded-[40px] p-8 space-y-6 w-full shadow-2xl">
+          <AlertCircle className="h-14 w-14 text-[#F43F5E] mx-auto animate-pulse" />
+          <h2 className="text-xl font-display font-black text-white uppercase tracking-tight">Accès admin invalide</h2>
+          <p className="text-xs text-gray-400 leading-relaxed">{error || "Ce jeton d'accès n'existe plus ou est expiré."}</p>
           <button 
             onClick={() => router.push("/")}
-            className="w-full bg-white text-black py-2.5 rounded-xl text-xs font-bold border-0"
+            className="w-full bg-white hover:bg-gray-150 text-black py-4 rounded-2xl text-xs font-black uppercase tracking-wider transition-all border-0 shadow-lg"
           >
-            Créer un événement
+            Créer une Vibe
           </button>
         </div>
       </div>
@@ -193,161 +210,150 @@ export default function OrganizerDashboard() {
   }
 
   return (
-    <div className="max-w-md mx-auto min-h-screen relative shadow-2xl overflow-hidden bg-[#080711] border-x border-white/5 text-white p-6 flex flex-col justify-between" ref={containerRef}>
-      
-      {/* Background glow effects */}
-      <div className="absolute top-[-10%] left-[-10%] w-[45%] h-[45%] bg-[#06B6D4]/5 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[35%] h-[35%] bg-[#84CC16]/5 rounded-full blur-[120px] pointer-events-none" />
+    <div 
+      className="max-w-md mx-auto min-h-screen relative overflow-hidden bg-[#050505] border-x border-white/10 text-white flex flex-col justify-between"
+      ref={containerRef}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+    >
+      {/* Background ambient radial gradients */}
+      <div className="absolute top-[-10%] left-[-10%] w-[70%] h-[70%] bg-gradient-to-br from-[#84CC16]/10 to-transparent rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute bottom-[-10%] right-[-10%] w-[70%] h-[70%] bg-gradient-to-br from-[#06B6D4]/10 to-transparent rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute top-[40%] left-[20%] w-[50%] h-[50%] bg-gradient-to-br from-[#F43F5E]/5 to-transparent rounded-full blur-[160px] pointer-events-none" />
 
-      <div className="relative z-10 w-full flex-1 space-y-6 pb-6">
+      {/* Red Pulse Overlay if locked */}
+      {isLocked && (
+        <div className="absolute inset-0 bg-radial-gradient(circle, rgba(244,63,94,0.2) 0%, rgba(5,5,5,0.96) 90%) kyc-glow-overlay z-20 pointer-events-none transition-all duration-1000" />
+      )}
+
+      {/* Header */}
+      <div className="relative z-30 px-6 pt-6 flex justify-between items-center">
+        <div>
+          <span className="text-[9px] text-[#84CC16] uppercase tracking-widest font-black flex items-center gap-1.5">
+            <Zap className="h-3 w-3 fill-[#84CC16]" /> COCKPIT VIP
+          </span>
+          <h1 
+            ref={titleRef}
+            className="text-2xl font-display font-black uppercase text-white tracking-tighter"
+          >
+            {event.nom}
+          </h1>
+        </div>
+        <button 
+          onClick={() => router.push(`/vibe/${event.token_public}`)}
+          className="bg-white/5 border border-white/10 hover:bg-white/15 px-4 py-2 rounded-2xl text-[10px] uppercase font-black tracking-widest text-[#06B6D4] transition-all"
+        >
+          Billetterie
+        </button>
+      </div>
+
+      {/* Dynamic contents - locked/blurred if KYC is required */}
+      <div className={`relative z-10 px-6 flex-1 flex flex-col justify-center space-y-8 py-6 transition-all duration-700 ${isLocked ? "blur-xl scale-95 pointer-events-none" : ""}`}>
         
-        {/* Header */}
-        <div className="flex justify-between items-center stagger-item">
-          <div>
-            <h1 className="text-2xl font-display font-black uppercase text-white tracking-tight flex items-center gap-2">
-              <TrendingUp className="h-6 w-6 text-[#84CC16]" /> Dashboard
-            </h1>
-            <p className="text-xs text-gray-400 mt-0.5">Suivi de ta Vibe en temps réel</p>
-          </div>
-          <button 
-            onClick={() => router.push(`/vibe/${event.token_public}`)}
-            className="text-[10px] bg-white/5 border border-white/10 hover:bg-white/10 px-3 py-1.5 rounded-xl text-xs font-medium text-[#84CC16] flex items-center gap-1 transition-all"
-          >
-            Lien Public
-          </button>
-        </div>
-
-        {/* Financial Overview Card */}
-        <div style={glassStyle} className="rounded-3xl p-5 space-y-5 stagger-item">
-          <div>
-            <span className="text-[9px] text-gray-500 uppercase tracking-widest font-bold flex items-center gap-1">
-              <DollarSign className="h-3.5 w-3.5 text-[#84CC16]" /> Solde Virtuel
-            </span>
-            <div className="text-4xl font-display font-black text-[#84CC16] mt-1">
-              {event.solde_virtuel.toLocaleString("fr-FR")} <span className="text-xs font-normal text-gray-400">FCFA</span>
-            </div>
-            <p className="text-[10px] text-gray-400 mt-1 italic">
-              Virement automatique vers ton Wave ({event.numero_wave})
-            </p>
-          </div>
-
-          <div className="border-t border-white/5 pt-4 space-y-2">
-            <div className="flex justify-between text-xs font-medium">
-              <span className="text-gray-400">Tickets vendus :</span>
-              <span className="text-white font-bold">{event.tickets_sold} / {event.jauge_max}</span>
-            </div>
-            {/* Sales progress bar */}
-            <div className="h-2.5 w-full bg-white/5 rounded-full overflow-hidden relative">
-              <div 
-                ref={jaugeBarRef}
-                className="h-full bg-gradient-to-r from-[#06B6D4] to-[#84CC16] rounded-full shadow-[0_0_10px_#06B6D4] transition-all duration-1000 ease-out"
-                style={{ width: `${fillPercent}%` }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* JIT KYC Warning Alert banner */}
-        {event.solde_virtuel > 0 && !event.is_kyc_verified && (
+        {/* Main Payout Display (Giant brutalist typography) */}
+        <div className="text-center stagger-item space-y-1">
+          <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">Solde disponible</p>
           <div 
-            ref={kycAlertRef}
+            className="text-8xl font-black text-white tracking-tighter leading-none"
             style={{
-              background: "rgba(244, 63, 94, 0.08)",
-              border: "1px solid rgba(244, 63, 94, 0.3)"
+              filter: "drop-shadow(0 0 20px rgba(132, 204, 22, 0.45))",
+              textShadow: "0 0 30px rgba(132, 204, 22, 0.2)"
             }}
-            className="rounded-3xl p-4 space-y-4 shadow-[0_0_15px_rgba(244,63,94,0.1)] stagger-item"
           >
-            <div className="flex items-start gap-3">
-              <AlertCircle className="h-5 w-5 text-[#F43F5E] shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <h4 className="text-xs font-black uppercase text-[#F43F5E] tracking-wider">Virements suspendus</h4>
-                <p className="text-[10px] text-gray-300 leading-relaxed">
-                  Ton premier ticket est vendu ! 🔥 Envoie ta pièce d'identité (CNI, Passeport ou Permis de conduire) pour activer tes virements Wave.
-                </p>
-              </div>
-            </div>
-
-            {/* KYC Upload component */}
-            <form onSubmit={handleKycUpload} className="space-y-3">
-              <div className="relative border border-dashed border-white/20 rounded-2xl bg-black/30 p-4 text-center cursor-pointer hover:bg-black/45 transition-colors">
-                <input 
-                  type="file" 
-                  accept=".pdf, image/*"
-                  onChange={handleFileChange}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                />
-                <UploadCloud className="h-6 w-6 text-gray-500 mx-auto mb-1.5" />
-                <p className="text-[10px] text-white font-bold">
-                  {kycFile ? kycFile.name : "Glisser ou choisir un fichier"}
-                </p>
-                <p className="text-[9px] text-gray-500 mt-0.5">PDF ou Image (Max 5 Mo)</p>
-              </div>
-
-              {kycFile && (
-                <button 
-                  disabled={uploading}
-                  type="submit"
-                  className="w-full bg-[#F43F5E] hover:bg-[#fb7185] text-white font-bold py-2.5 rounded-xl text-xs transition-all border-0 shadow-[0_0_15px_rgba(244,63,94,0.2)] flex items-center justify-center gap-1.5"
-                >
-                  {uploading ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> Envoi...
-                    </>
-                  ) : (
-                    <>
-                      <FileCheck className="h-3.5 w-3.5" /> Envoyer ma pièce d'identité
-                    </>
-                  )}
-                </button>
-              )}
-            </form>
+            {event.solde_virtuel.toLocaleString("fr-FR")}
           </div>
-        )}
+          <p className="text-xs uppercase font-extrabold text-[#84CC16] tracking-widest mt-2 block">FCFA DISPONIBLE</p>
+        </div>
 
-        {/* KYC Status indicator if verified */}
+        {/* Tickets sold display (Brutalist giant metric) */}
+        <div 
+          style={{
+            ...glassStyle,
+            transform: `translate(${coords.x * -12}px, ${coords.y * -12}px) rotateY(${coords.x * 6}deg) rotateX(${coords.y * -6}deg)`,
+            transition: "transform 0.2s ease-out"
+          }}
+          className="rounded-[30px] p-6 space-y-4 shadow-2xl stagger-item"
+        >
+          <div className="flex justify-between items-end">
+            <div>
+              <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">TICKETS VENDUS</p>
+              <h3 
+                className="text-6xl font-black text-white mt-1 leading-none"
+                style={{
+                  filter: "drop-shadow(0 0 15px rgba(6, 182, 212, 0.4))"
+                }}
+              >
+                {event.tickets_sold}
+              </h3>
+            </div>
+            <div className="text-right">
+              <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold block">JAUGE MAX</p>
+              <h4 className="text-3xl font-extrabold text-white/40 mt-1">
+                / {event.jauge_max}
+              </h4>
+            </div>
+          </div>
+
+          <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden">
+            <div 
+              className="h-full bg-gradient-to-r from-[#06B6D4] to-[#84CC16] rounded-full shadow-[0_0_10px_rgba(6, 182, 212, 0.5)]"
+              style={{ width: `${(event.tickets_sold / event.jauge_max) * 100}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Verification status if verified */}
         {event.is_kyc_verified && (
           <div 
             style={{
-              background: "rgba(132, 204, 22, 0.05)",
-              border: "1px solid rgba(132, 204, 22, 0.2)"
+              ...glassStyle,
+              transform: `translate(${coords.x * 6}px, ${coords.y * 6}px)`,
+              transition: "transform 0.2s ease-out",
+              background: "rgba(132, 204, 22, 0.04)",
+              borderColor: "rgba(132, 204, 22, 0.15)"
             }}
-            className="rounded-3xl p-4 flex items-center gap-3 stagger-item"
+            className="rounded-[30px] p-5 flex items-center gap-4 stagger-item"
           >
-            <ShieldCheck className="h-6 w-6 text-[#84CC16] shrink-0" />
+            <ShieldCheck className="h-7 w-7 text-[#84CC16]" />
             <div>
-              <h4 className="text-xs font-black uppercase text-[#84CC16] tracking-wider">Identité Vérifiée</h4>
-              <p className="text-[9px] text-gray-400 mt-0.5">
-                Virements automatiques actifs. Les fonds seront transférés sur ton Wave toutes les 12 heures.
+              <h4 className="text-xs font-black uppercase text-[#84CC16] tracking-wider">Compte KYC actif</h4>
+              <p className="text-[9px] text-gray-400 leading-relaxed mt-0.5">
+                Virement automatique vers Wave ({event.numero_wave}).
               </p>
             </div>
           </div>
         )}
 
-        {/* Meta Info glassmorphic card */}
-        <div style={glassStyle} className="rounded-3xl p-5 space-y-3 text-xs stagger-item">
-          <h3 className="font-display font-black uppercase tracking-wider text-[#06B6D4] border-b border-white/5 pb-2">Infos de la vibe</h3>
-          
-          <div className="space-y-2 pt-1">
+        {/* Glassmorphic Event metadata */}
+        <div 
+          style={{
+            ...glassStyle,
+            transform: `translate(${coords.x * 8}px, ${coords.y * 8}px) rotateY(${coords.x * -4}deg) rotateX(${coords.y * 4}deg)`,
+            transition: "transform 0.2s ease-out"
+          }}
+          className="rounded-[30px] p-6 space-y-4 stagger-item"
+        >
+          <h3 className="text-xs font-black uppercase tracking-widest text-[#06B6D4] border-b border-white/10 pb-2 flex items-center gap-2">
+            <Info className="h-4 w-4" /> Détails de la Vibe
+          </h3>
+
+          <div className="space-y-3 text-xs">
             <div className="flex justify-between">
-              <span className="text-gray-500">Nom :</span>
-              <span className="font-bold">{event.nom}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-500">Date :</span>
+              <span className="text-gray-400">Date :</span>
               <span className="font-bold flex items-center gap-1">
-                <Calendar className="h-3 w-3 text-[#84CC16]" /> {new Date(event.date).toLocaleDateString('fr-FR')}
+                <Calendar className="h-3.5 w-3.5 text-[#84CC16]" /> {new Date(event.date).toLocaleDateString('fr-FR')}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-500">Heure :</span>
+              <span className="text-gray-400">Décollage :</span>
               <span className="font-bold flex items-center gap-1">
-                <Clock className="h-3 w-3 text-[#84CC16]" /> {event.heure.slice(0, 5)}
+                <Clock className="h-3.5 w-3.5 text-[#84CC16]" /> {event.heure.slice(0, 5)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-500 flex items-center">Lieu :</span>
-              <span className="font-bold flex items-center gap-1 truncate max-w-[200px]">
-                <MapPin className="h-3 w-3 text-[#84CC16] shrink-0" /> {event.lieu}
+              <span className="text-gray-400">Spot :</span>
+              <span className="font-bold flex items-center gap-1.5 truncate max-w-[190px]">
+                <MapPin className="h-3.5 w-3.5 text-[#84CC16] shrink-0" /> {event.lieu}
               </span>
             </div>
           </div>
@@ -355,13 +361,75 @@ export default function OrganizerDashboard() {
 
       </div>
 
-      {/* Footer back button */}
-      <div className="relative z-10 pt-4 stagger-item">
+      {/* Blocking Full-screen JIT KYC Lock screen */}
+      {isLocked && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center p-6 bg-black/50 backdrop-blur-md">
+          <div 
+            style={{
+              background: "rgba(10, 10, 10, 0.95)",
+              border: "1px solid rgba(244, 63, 94, 0.4)",
+              boxShadow: "0 0 40px rgba(244, 63, 94, 0.3)"
+            }}
+            className="rounded-[40px] p-8 w-full space-y-6 text-center transform rotate-[-1deg] hover:rotate-0 transition-transform duration-500"
+          >
+            <div className="w-16 h-16 bg-[#F43F5E]/10 rounded-full flex items-center justify-center mx-auto border border-[#F43F5E]/20 animate-pulse">
+              <AlertCircle className="h-8 w-8 text-[#F43F5E]" />
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-lg font-display font-black uppercase text-white tracking-wider">
+                Sécurisation des fonds
+              </h3>
+              <p className="text-xs text-gray-300 leading-relaxed px-1">
+                Premier ticket vendu ! Pour débloquer et virer ton solde de <strong className="text-[#84CC16]">{event.solde_virtuel.toLocaleString("fr-FR")} FCFA</strong> vers Wave, charge une photo de ta CNI.
+              </p>
+            </div>
+
+            {/* Asymmetrical Custom Upload Component */}
+            <form onSubmit={handleKycUpload} className="space-y-4">
+              <div className="relative border-2 border-dashed border-[#F43F5E]/30 rounded-3xl bg-black/60 p-6 text-center cursor-pointer hover:bg-black/80 transition-colors">
+                <input 
+                  type="file" 
+                  accept=".pdf, image/*"
+                  onChange={handleFileChange}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                />
+                <UploadCloud className="h-8 w-8 text-gray-500 mx-auto mb-2" />
+                <p className="text-xs text-white font-bold">
+                  {kycFile ? kycFile.name : "Glisse ta pièce d'identité ici"}
+                </p>
+                <p className="text-[9px] text-gray-500 mt-1">Format PDF ou Image (Max 5 Mo)</p>
+              </div>
+
+              {kycFile && (
+                <button 
+                  disabled={uploading}
+                  type="submit"
+                  className="w-full bg-[#F43F5E] hover:bg-[#fb7185] text-white font-black py-4 rounded-2xl text-xs uppercase tracking-wider transition-all border-0 shadow-[0_0_20px_rgba(244,63,94,0.3)] flex items-center justify-center gap-2"
+                >
+                  {uploading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" /> Transfert...
+                    </>
+                  ) : (
+                    <>
+                      <FileCheck className="h-4 w-4" /> Activer mon Wave
+                    </>
+                  )}
+                </button>
+              )}
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Footer Back action */}
+      <div className={`relative z-20 px-6 pb-6 transition-all ${isLocked ? "blur-md pointer-events-none" : ""}`}>
         <button 
           onClick={() => router.push("/")}
-          className="w-full bg-white/5 hover:bg-white/10 text-white font-bold py-3.5 rounded-2xl text-xs transition-all flex items-center justify-center gap-1.5 border-0"
+          className="w-full bg-white/5 hover:bg-white/10 text-white font-black py-4 rounded-2xl text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2 border-0"
         >
-          <ArrowLeft className="h-4 w-4" /> Retour à l'accueil
+          <ArrowLeft className="h-4 w-4" /> Accueil
         </button>
       </div>
 
