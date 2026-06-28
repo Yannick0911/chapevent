@@ -550,23 +550,25 @@ export default function PublicVibePage() {
 
             {/* The Ticket card */}
             <div id="ticket-capture" className="relative border border-white/10 rounded-2xl bg-[#0a0914] overflow-hidden flex flex-col shadow-2xl">
-              {event.url_affiche && (
-                <div className="w-full h-32 relative">
-                  <img src={event.url_affiche} alt="Flyer" className="w-full h-full object-cover" crossOrigin="anonymous" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0a0914] to-transparent" />
-                </div>
-              )}
               {/* Glow indicator at side */}
               <div className="absolute top-0 bottom-0 left-0 w-1.5 bg-[#84CC16] z-10" />
 
               <div className="p-5 space-y-4">
-                {/* Vibe Name & logo */}
-                <div className="border-b border-white/5 pb-2 flex items-center justify-between gap-4">
-                  <div>
-                    <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Billet Officiel</span>
-                    <h3 className="text-xl font-display font-extrabold text-white tracking-tight uppercase break-words">{ticket.evenement.nom}</h3>
+                {/* Header with Flyer and Event Name */}
+                <div className="border-b border-white/5 pb-3 flex items-center gap-4">
+                  {event.url_affiche ? (
+                    <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-white/10 shadow-lg">
+                      <img src={event.url_affiche} alt="Flyer" className="w-full h-full object-cover" crossOrigin="anonymous" />
+                    </div>
+                  ) : (
+                    <div className="w-16 h-16 rounded-xl bg-white/5 flex items-center justify-center shrink-0 border border-white/10 shadow-lg">
+                      <Flame className="h-8 w-8 text-[#84CC16]" />
+                    </div>
+                  )}
+                  <div className="flex-1">
+                    <span className="text-[9px] text-[#84CC16] uppercase tracking-widest block font-bold mb-1">Billet Officiel</span>
+                    <h3 className="text-xl font-display font-extrabold text-white tracking-tight uppercase break-words leading-tight">{ticket.evenement.nom}</h3>
                   </div>
-                  <Flame className="h-6 w-6 text-[#84CC16] shrink-0" />
                 </div>
 
                 {/* Date & Time */}
@@ -588,7 +590,7 @@ export default function PublicVibePage() {
                 {/* Lieu */}
                 <div className="text-xs">
                   <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><MapPin className="h-2.5 w-2.5 text-[#84CC16]" /> Lieu</span>
-                  <p className="text-white font-medium truncate mt-0.5">{ticket.evenement.lieu}</p>
+                  <p className="text-white font-medium whitespace-normal break-words mt-0.5">{ticket.evenement.lieu}</p>
                 </div>
 
                 {/* Buyer info */}
