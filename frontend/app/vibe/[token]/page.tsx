@@ -341,6 +341,10 @@ export default function PublicVibePage() {
     border: "1px solid rgba(255, 255, 255, 0.1)"
   };
 
+  const posterUrl = event?.url_affiche 
+    ? (event.url_affiche.startsWith('http') ? event.url_affiche : `${API_URL}${event.url_affiche.startsWith('/') ? '' : '/'}${event.url_affiche}`)
+    : null;
+
   if (loadingEvent) {
     return (
       <div className="max-w-md mx-auto min-h-screen bg-[#080711] flex items-center justify-center text-white">
@@ -383,11 +387,11 @@ export default function PublicVibePage() {
           <>
             {/* Header Event Poster Hero section */}
             <div className="relative w-full aspect-[4/3] bg-[#080711] overflow-hidden stagger-item">
-              {event.url_affiche ? (
+              {posterUrl ? (
                 <div 
                   className="w-full h-full" 
                   style={{
-                    backgroundImage: `url(${event.url_affiche})`,
+                    backgroundImage: `url(${posterUrl})`,
                     backgroundSize: 'cover',
                     backgroundPosition: 'center',
                     maskImage: 'linear-gradient(to bottom, rgba(0,0,0,1) 40%, rgba(0,0,0,0) 100%)',
@@ -556,9 +560,9 @@ export default function PublicVibePage() {
               <div className="p-5 space-y-4">
                 {/* Header with Flyer and Event Name */}
                 <div className="border-b border-white/5 pb-3 flex items-center gap-4">
-                  {event.url_affiche ? (
+                  {posterUrl ? (
                     <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-white/10 shadow-lg">
-                      <img src={event.url_affiche} alt="Flyer" className="w-full h-full object-cover" crossOrigin="anonymous" />
+                      <img src={posterUrl} alt="Flyer" className="w-full h-full object-cover" crossOrigin="anonymous" />
                     </div>
                   ) : (
                     <div className="w-16 h-16 rounded-xl bg-white/5 flex items-center justify-center shrink-0 border border-white/10 shadow-lg">
