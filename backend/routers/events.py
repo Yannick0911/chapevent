@@ -138,20 +138,20 @@ def buy_ticket(token_public: str, request: schemas.TicketBuyRequest, db: Session
     if tickets_sold >= cat.quantite_max:
         raise HTTPException(status_code=400, detail="Guichet fermé pour cette catégorie, plus de places disponibles !")
 
-    # Create Ticket with 'pending' status
+    # Create Tickets with 'pending' status
     ref = str(uuid.uuid4())
-    db_ticket = models.Ticket(
-        evenement_id=evenement.id,
-        categorie_id=cat.id,
-        nom_acheteur=request.nom_acheteur,
-        prenom_acheteur=request.prenom_acheteur,
-        telephone_acheteur=request.telephone_acheteur,
-        statut="pending",
-        reference=ref
-    )
-    db.add(db_ticket)
+    for i in range(request.quantite):
+        db_ticket = models.Ticket(
+            evenement_id=evenement.id,
+            categorie_id=cat.id,
+            nom_acheteur=request.nom_acheteur,
+            prenom_acheteur=request.prenom_acheteur,
+            telephone_acheteur=request.telephone_acheteur,
+            statut="pending",
+            reference=f"{ref}-{i+1}" if request.quantite > 1 else ref
+        )
+        db.add(db_ticket)
     db.commit()
-    db.refresh(db_ticket)
 
     # Return simulated checkout URL
     return {
@@ -180,43 +180,43 @@ async def webhook_cinetpay(request: Request, db: Session = Depends(get_db)):
     if not ref:
         raise HTTPException(status_code=400, detail="Identifiant de transaction manquant")
 
-    ticket = db.query(models.Ticket).filter(models.Ticket.reference == ref).first()
-    if not ticket:
-        raise HTTPException(status_code=404, detail="Ticket introuvable")
+    tickets = db.query(models.Ticket).filter(models.Ticket.reference.startswith(ref)).all()
+    if not tickets:
+        raise HTTPException(status_code=404, detail="Tickets introuvables")
 
     if status_str in ["SUCCESS", "SUCCESSFUL", "paid", "success"]:
-        ticket.statut = "paid"
-        
-        # Generate QR code using python-qrcode
-        import qrcode
-        import io
-        import base64
-        
-        qr = qrcode.QRCode(version=1, box_size=10, border=4)
-        qr.add_data(ref)
-        qr.make(fit=True)
-        img = qr.make_image(fill_color="black", back_color="white")
-        buffered = io.BytesIO()
-        img.save(buffered, format="PNG")
-        img_str = base64.b64encode(buffered.getvalue()).decode("utf-8")
-        
-        ticket.qr_code = f"data:image/png;base64,{img_str}"
-        
-        # Credit event balance
-        evenement = db.query(models.Evenement).filter(models.Evenement.id == ticket.evenement_id).first()
-        if evenement:
-            prix = ticket.categorie.prix if ticket.categorie else 0
-            evenement.solde_virtuel += float(prix)
+        for ticket in tickets:
+            ticket.statut = "paid"
+            
+            # Generate QR code using python-qrcode
+            import qrcode
+            import io
+            import base64
+            
+            qr = qrcode.QRCode(version=1, box_size=10, border=4)
+            qr.add_data(ticket.reference)
+            qr.make(fit=True)
+            img = qr.make_image(fill_color="black", back_color="white")
+            buffered = io.BytesIO()
+            img.save(buffered, format="PNG")
+            img_str = base64.b64encode(buffered.getvalue()).decode("utf-8")
+            
+            ticket.qr_code = f"data:image/png;base64,{img_str}"
+            
+            # Credit event balance
+            evenement = db.query(models.Evenement).filter(models.Evenement.id == ticket.evenement_id).first()
+            if evenement:
+                prix = ticket.categorie.prix if ticket.categorie else 0
+                evenement.solde_virtuel += float(prix)
 
         db.commit()
-        db.refresh(ticket)
 
-    return {"status": "success", "ticket_status": ticket.statut}
+    return {"status": "success", "message": f"{len(tickets)} tickets générés"}
 
 
 @router.get("/ticket/{reference}")
 def get_ticket(reference: str, response: Response, db: Session = Depends(get_db)):
-    ticket = db.query(models.Ticket).filter(models.Ticket.reference == reference).first()
+    ticket = db.query(models.Ticket).filter(models.Ticket.reference.startswith(reference)).first()
     if not ticket:
         raise HTTPException(status_code=404, detail="Ticket introuvable")
 
@@ -234,7 +234,7 @@ def get_ticket(reference: str, response: Response, db: Session = Depends(get_db)
         "telephone_acheteur": ticket.telephone_acheteur,
         "statut": ticket.statut,
         "qr_code": ticket.qr_code,
-        "categorie": ticket.categorie.nom if ticket.categorie else "STANDARD",
+        "categorie": {"nom": ticket.categorie.nom, "prix": ticket.categorie.prix} if ticket.categorie else {"nom": "STANDARD", "prix": 0},
         "evenement": {
             "nom": evenement.nom,
             "lieu": evenement.lieu,

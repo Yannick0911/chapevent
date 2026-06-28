@@ -44,6 +44,7 @@ class TicketBuyRequest(BaseModel):
     nom_acheteur: str
     prenom_acheteur: str
     telephone_acheteur: str
+    quantite: int = 1
 
     @field_validator('nom_acheteur', 'prenom_acheteur', mode='before')
     @classmethod

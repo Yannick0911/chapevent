@@ -86,6 +86,9 @@ export default function PublicVibePage() {
   const [phoneVal, setPhoneVal] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
   const [buying, setBuying] = useState(false);
+  const [quantite, setQuantite] = useState<number>(1);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [showPosterModal, setShowPosterModal] = useState(false);
 
   // Simulated payment state
   const [showPaymentSim, setShowPaymentSim] = useState(false);
@@ -234,7 +237,7 @@ export default function PublicVibePage() {
     }
 
     if (!selectedCategoryId) {
-      alert("Veuillez sélectionner une catégorie de billet.");
+      setErrorMsg("Veuillez sélectionner une catégorie de billet.");
       return;
     }
 
@@ -251,7 +254,8 @@ export default function PublicVibePage() {
           categorie_id: selectedCategoryId,
           nom_acheteur: nom,
           prenom_acheteur: prenom,
-          telephone_acheteur: waveNum
+          telephone_acheteur: waveNum,
+          quantite: quantite
         })
       });
 
@@ -264,7 +268,7 @@ export default function PublicVibePage() {
       setCurrentReference(data.reference);
       setShowPaymentSim(true);
     } catch (err: any) {
-      alert(err.message);
+      setErrorMsg(err.message);
     } finally {
       setBuying(false);
     }
@@ -321,7 +325,7 @@ export default function PublicVibePage() {
       }, 50);
 
     } catch (err: any) {
-      alert(err.message);
+      setErrorMsg(err.message);
     } finally {
       setSimulating(false);
     }
@@ -411,7 +415,8 @@ export default function PublicVibePage() {
             <div className="relative w-full aspect-[4/3] bg-[#080711] overflow-hidden stagger-item">
               {posterUrl ? (
                 <div 
-                  className="w-full h-full" 
+                  className="w-full h-full cursor-pointer" 
+                  onClick={() => setShowPosterModal(true)}
                   style={{
                     backgroundImage: `url(${posterUrl})`,
                     backgroundSize: 'cover',
@@ -466,7 +471,7 @@ export default function PublicVibePage() {
                 </div>
 
                 {event.description_ambiance && (
-                  <p className="text-[10px] text-gray-400 italic bg-white/5 p-2.5 rounded-xl border border-white/5">
+                  <p className="text-[10px] text-gray-400 italic bg-white/5 p-2.5 rounded-xl border border-white/5 whitespace-normal break-words">
                     {event.description_ambiance}
                   </p>
                 )}
@@ -513,6 +518,22 @@ export default function PublicVibePage() {
             {/* Quick checkout form */}
             <div className="px-6 mt-6 stagger-item">
               <form ref={formRef} onSubmit={handleCheckout} className="space-y-4">
+                <div className="mb-4">
+                  <label className="block text-[9px] font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Quantité (Max 5)</label>
+                  <div className="flex items-center gap-3 bg-white/5 border border-white/10 rounded-xl p-2 w-fit">
+                    <button 
+                      type="button" 
+                      onClick={() => setQuantite(Math.max(1, quantite - 1))}
+                      className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center font-bold text-white hover:bg-white/20"
+                    >-</button>
+                    <span className="w-6 text-center text-sm font-bold">{quantite}</span>
+                    <button 
+                      type="button" 
+                      onClick={() => setQuantite(Math.min(5, quantite + 1))}
+                      className="w-8 h-8 rounded-lg bg-[#84CC16]/20 text-[#84CC16] flex items-center justify-center font-bold hover:bg-[#84CC16]/30"
+                    >+</button>
+                  </div>
+                </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[9px] font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Prénom</label>
@@ -571,7 +592,7 @@ export default function PublicVibePage() {
                     onMouseLeave={handleButtonMouseLeave}
                     className="w-full bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-2xl transition-all flex items-center justify-center gap-2 group border-0 text-sm disabled:opacity-50"
                   >
-                    {buying ? "Réservation..." : `Prendre mon ticket` } 
+                    {buying ? "Réservation..." : selectedCategoryId ? `Payer ${(event.categories.find(c => c.id === selectedCategoryId)?.prix || 0) * quantite} FCFA` : "Prendre mon ticket" } 
                     <Zap className="h-4 w-4 text-black shrink-0" />
                   </button>
                 </div>
@@ -609,14 +630,14 @@ export default function PublicVibePage() {
                   )}
                   <div className="flex-1">
                     <span className="text-[9px] text-[#84CC16] uppercase tracking-widest block font-bold mb-1">Billet Officiel</span>
-                    <h3 className="text-xl font-display font-extrabold text-white tracking-tight uppercase break-words leading-tight">{ticket.evenement.nom}</h3>
+                    <h3 className="text-xl font-display font-extrabold text-white tracking-tight uppercase break-words leading-tight">{ticket?.evenement?.nom}</h3>
                   </div>
                 </div>
 
                 {/* Date & Time (Sessions) */}
                 <div className="space-y-1.5 text-xs">
                   <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Calendar className="h-2.5 w-2.5 text-[#84CC16]" /> Sessions</span>
-                  {ticket.evenement.sessions.map((session, idx) => (
+                  {ticket?.evenement?.sessions?.map((session, idx) => (
                     <div key={idx} className="flex items-center justify-between text-white font-medium bg-white/5 px-2 py-1.5 rounded-lg">
                       <span>{new Date(session.date_session).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
                       <span className="flex items-center gap-1 text-[10px] text-gray-400">
@@ -629,19 +650,19 @@ export default function PublicVibePage() {
                 {/* Lieu */}
                 <div className="text-xs">
                   <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><MapPin className="h-2.5 w-2.5 text-[#84CC16]" /> Lieu</span>
-                  <p className="text-white font-medium whitespace-normal break-words mt-0.5">{ticket.evenement.lieu}</p>
+                  <p className="text-white font-medium whitespace-normal break-words mt-0.5">{ticket?.evenement?.lieu}</p>
                 </div>
 
                 {/* Buyer info */}
                 <div className="grid grid-cols-2 gap-2 text-xs border-t border-white/5 pt-3">
                   <div>
                     <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><User className="h-2.5 w-2.5 text-[#84CC16]" /> Invité</span>
-                    <p className="text-white font-bold mt-0.5">{ticket.prenom_acheteur} {ticket.nom_acheteur}</p>
+                    <p className="text-white font-bold mt-0.5">{ticket?.prenom_acheteur} {ticket?.nom_acheteur}</p>
                   </div>
                   <div>
                     <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Tag className="h-2.5 w-2.5 text-[#84CC16]" /> Catégorie</span>
                     <p className="text-[#84CC16] font-bold mt-0.5">
-                      {ticket.categorie.prix === 0 ? "INVITATION" : ticket.categorie.nom.toUpperCase()}
+                      {ticket?.categorie?.prix === 0 ? "INVITATION" : ticket?.categorie?.nom?.toUpperCase() || "STANDARD"}
                     </p>
                   </div>
                 </div>
@@ -656,9 +677,9 @@ export default function PublicVibePage() {
               {/* QR Code Container */}
               <div className="p-5 bg-white/5 flex flex-col justify-center items-center">
                 <div className="bg-white p-2 rounded-xl border border-white/10 shadow-lg">
-                  <QRCodeSVG value={ticket.reference} size={128} bgColor="#ffffff" fgColor="#000000" level="H" />
+                  <QRCodeSVG value={ticket?.reference || ""} size={128} bgColor="#ffffff" fgColor="#000000" level="H" />
                 </div>
-                <span className="text-[9px] text-gray-500 font-mono tracking-widest mt-2">{ticket.reference}</span>
+                <span className="text-[9px] text-gray-500 font-mono tracking-widest mt-2">{ticket?.reference}</span>
               </div>
             </div>
 
@@ -705,7 +726,7 @@ export default function PublicVibePage() {
               <div className="flex justify-between border-t border-white/5 pt-2">
                 <span className="text-gray-400">Montant à régler :</span>
                 <span className="font-bold text-[#84CC16]">
-                  {selectedCategoryId ? event.categories.find(c => c.id === selectedCategoryId)?.prix || 0 : 0} FCFA
+                  {selectedCategoryId ? (event.categories.find(c => c.id === selectedCategoryId)?.prix || 0) * quantite : 0} FCFA
                 </span>
               </div>
             </div>
@@ -734,6 +755,41 @@ export default function PublicVibePage() {
           </div>
         </div>
       )}
+
+      {/* Poster Fullscreen Modal */}
+      {showPosterModal && posterUrl && (
+        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/90 backdrop-blur-md p-4">
+          <div className="relative w-full max-w-sm flex-1 flex items-center justify-center">
+            <img src={posterUrl} alt="Flyer Grand Format" className="max-w-full max-h-full rounded-2xl shadow-2xl object-contain" crossOrigin="anonymous" />
+          </div>
+          <button 
+            onClick={() => setShowPosterModal(false)}
+            className="mt-6 w-full max-w-sm bg-white/10 hover:bg-white/20 text-white font-bold py-4 rounded-xl text-xs uppercase tracking-widest transition-all border-0 shadow-xl"
+          >
+            Fermer
+          </button>
+        </div>
+      )}
+
+      {/* Error UI Modal */}
+      {errorMsg && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div style={glassStyle} className="rounded-3xl p-6 max-w-xs w-full text-center space-y-4 shadow-2xl border border-red-500/20">
+            <div className="mx-auto w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center">
+              <Info className="h-6 w-6 text-red-500" />
+            </div>
+            <h3 className="text-sm font-display font-black text-white uppercase tracking-wider">Erreur</h3>
+            <p className="text-xs text-gray-400 whitespace-normal break-words">{errorMsg}</p>
+            <button 
+              onClick={() => setErrorMsg(null)}
+              className="w-full bg-white/10 hover:bg-white/20 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-widest transition-all border-0"
+            >
+              Fermer
+            </button>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
