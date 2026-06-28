@@ -36,12 +36,17 @@ interface Guest {
   statut: string;
   suggestion_chanson: string | null;
 }
+interface SessionEvent {
+  id: number;
+  date_session: string;
+  heure_debut: string;
+  heure_fin: string;
+}
+
 interface AdminEventDetails {
   nom: string;
-  date_debut: string;
-  date_fin: string;
-  heure: string;
   lieu: string;
+  sessions: SessionEvent[];
   categories: CategorieBillet[];
   description_ambiance: string | null;
   telephone_organisateur: string;
@@ -76,6 +81,9 @@ export default function OrganizerDashboard() {
 
   // Category Filter state
   const [activeCategoryFilter, setActiveCategoryFilter] = useState<string | null>(null);
+
+  // Info modal state
+  const [showInfosModal, setShowInfosModal] = useState(false);
 
   const getApiUrl = () => {
     if (typeof window === "undefined") {
@@ -285,41 +293,44 @@ export default function OrganizerDashboard() {
           <p className="text-xs uppercase font-extrabold text-[#84CC16] tracking-widest mt-2 block">FCFA DISPONIBLE</p>
         </div>
 
-        {/* Tickets sold display (Brutalist giant metric) */}
-        <div 
-          style={{
-            ...glassStyle,
-            transform: `translate(${coords.x * -12}px, ${coords.y * -12}px) rotateY(${coords.x * 6}deg) rotateX(${coords.y * -6}deg)`,
-            transition: "transform 0.2s ease-out"
-          }}
-          className="rounded-[30px] p-6 space-y-4 shadow-2xl stagger-item"
-        >
-          <div className="flex justify-between items-end">
-            <div>
-              <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">TICKETS VENDUS</p>
-              <h3 
-                className="text-6xl font-black text-white mt-1 leading-none"
+        {/* Tickets sold display (Categories mapped) */}
+        <div className="space-y-3 stagger-item">
+          {event.categories.map((cat) => {
+            const percent = Math.round((cat.tickets_sold / (cat.quantite_max || 1)) * 100);
+            return (
+              <div 
+                key={cat.id}
                 style={{
-                  filter: "drop-shadow(0 0 15px rgba(6, 182, 212, 0.4))"
+                  ...glassStyle,
+                  transform: `translate(${coords.x * -6}px, ${coords.y * -6}px)`,
+                  transition: "transform 0.2s ease-out"
                 }}
+                className="rounded-2xl px-4 py-2 space-y-2 shadow-xl"
               >
-                {event.tickets_sold}
-              </h3>
-            </div>
-            <div className="text-right">
-              <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold block">JAUGE MAX</p>
-              <h4 className="text-3xl font-extrabold text-white/40 mt-1">
-                / {event.tickets_sold + event.tickets_remaining}
-              </h4>
-            </div>
-          </div>
+                <div className="flex justify-between items-end">
+                  <div>
+                    <p className="text-[9px] text-[#06B6D4] uppercase tracking-widest font-black">{cat.nom}</p>
+                    <h3 className="text-2xl font-black text-white mt-1 leading-none" style={{ filter: "drop-shadow(0 0 10px rgba(6, 182, 212, 0.3))" }}>
+                      {cat.tickets_sold}
+                    </h3>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[9px] text-gray-400 uppercase tracking-widest font-bold block">MAX</p>
+                    <h4 className="text-sm font-extrabold text-white/40 mt-1">
+                      / {cat.quantite_max}
+                    </h4>
+                  </div>
+                </div>
 
-          <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden">
-            <div 
-              className="h-full bg-gradient-to-r from-[#06B6D4] to-[#84CC16] rounded-full shadow-[0_0_10px_rgba(6, 182, 212, 0.5)]"
-              style={{ width: `${(event.tickets_sold / (event.tickets_sold + event.tickets_remaining || 1)) * 100}%` }}
-            />
-          </div>
+                <div className="w-full bg-white/10 h-1 rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-gradient-to-r from-[#06B6D4] to-[#84CC16] rounded-full shadow-[0_0_8px_rgba(6,182,212,0.5)]"
+                    style={{ width: `${percent}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
         </div>
 
         {/* Verification status if verified */}
@@ -344,41 +355,14 @@ export default function OrganizerDashboard() {
           </div>
         )}
 
-        {/* Glassmorphic Event metadata */}
-        <div 
-          style={{
-            ...glassStyle,
-            transform: `translate(${coords.x * 8}px, ${coords.y * 8}px) rotateY(${coords.x * -4}deg) rotateX(${coords.y * 4}deg)`,
-            transition: "transform 0.2s ease-out"
-          }}
-          className="rounded-[30px] p-6 space-y-4 stagger-item"
-        >
-          <h3 className="text-xs font-black uppercase tracking-widest text-[#06B6D4] border-b border-white/10 pb-2 flex items-center gap-2">
-            <Info className="h-4 w-4" /> Détails de la Vibe
-          </h3>
-
-          <div className="space-y-3 text-xs">
-            <div className="flex justify-between">
-              <span className="text-gray-400">Date :</span>
-              <span className="font-bold flex items-center gap-1">
-                <Calendar className="h-3.5 w-3.5 text-[#84CC16]" /> 
-                {new Date(event.date_debut).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}
-                {event.date_fin && event.date_fin !== event.date_debut ? ` - ${new Date(event.date_fin).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}` : ''}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-400">Décollage :</span>
-              <span className="font-bold flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5 text-[#84CC16]" /> {event.heure.slice(0, 5)}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-400">Spot :</span>
-              <span className="font-bold flex items-center gap-1.5 truncate max-w-[190px]">
-                <MapPin className="h-3.5 w-3.5 text-[#84CC16] shrink-0" /> {event.lieu}
-              </span>
-            </div>
-          </div>
+        {/* Button to open Event details */}
+        <div className="stagger-item text-center">
+          <button
+            onClick={() => setShowInfosModal(true)}
+            className="text-[10px] uppercase font-bold text-[#06B6D4] border border-[#06B6D4]/30 bg-[#06B6D4]/10 hover:bg-[#06B6D4]/20 py-2 px-6 rounded-full transition-all flex items-center gap-2 mx-auto"
+          >
+            <Info className="h-3 w-3" /> Voir les infos de l'événement
+          </button>
         </div>
 
         {/* Guest List & Categories */}
@@ -499,6 +483,77 @@ export default function OrganizerDashboard() {
                 </button>
               )}
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Détails de la Vibe */}
+      {showInfosModal && event && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowInfosModal(false)} />
+          <div 
+            style={glassStyle}
+            className="relative w-full max-w-sm rounded-[30px] p-6 space-y-6 shadow-2xl z-10"
+          >
+            <h3 className="text-sm font-black uppercase tracking-widest text-[#06B6D4] border-b border-white/10 pb-3 flex flex-col items-center justify-center gap-1">
+              <span className="flex items-center gap-2"><Info className="h-5 w-5" /> Détails de la Vibe</span>
+              <span className="text-white text-lg mt-1">{event.nom}</span>
+            </h3>
+            
+            <div className="space-y-4 text-xs max-h-[60vh] overflow-y-auto pr-2">
+              <div className="space-y-2">
+                <span className="text-[10px] text-gray-500 uppercase tracking-widest block font-bold">Sessions</span>
+                {event.sessions.map((session, idx) => (
+                  <div key={idx} className="flex justify-between items-center bg-white/5 p-2 rounded-lg">
+                    <div className="flex items-center gap-2">
+                      <Calendar className="h-3 w-3 text-[#84CC16]" />
+                      <span className="text-white font-medium">
+                        {new Date(session.date_session).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-3 w-3 text-[#06B6D4]" />
+                      <span className="text-white font-medium">
+                        {session.heure_debut.slice(0, 5)} - {session.heure_fin.slice(0, 5)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-2 border-t border-white/5">
+                <span className="text-[10px] text-gray-500 uppercase tracking-widest block font-bold mb-1">Spot</span>
+                <span className="font-bold flex items-start gap-1.5 whitespace-normal break-words">
+                  <MapPin className="h-3.5 w-3.5 text-[#84CC16] shrink-0 mt-0.5" /> 
+                  <span className="flex-1">{event.lieu}</span>
+                </span>
+              </div>
+
+              <div className="pt-2 border-t border-white/5 space-y-2">
+                <span className="text-[10px] text-gray-500 uppercase tracking-widest block font-bold">Catégories</span>
+                {event.categories.map((cat, idx) => (
+                  <div key={idx} className="flex justify-between items-center bg-white/5 p-2 rounded-lg">
+                    <span className="text-white font-bold">{cat.nom}</span>
+                    <span className="text-[#84CC16] font-medium">{cat.prix === 0 ? "GRATUIT" : `${cat.prix} FCFA`}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-2 border-t border-white/5">
+                <span className="text-[10px] text-gray-500 uppercase tracking-widest block font-bold mb-1">Wave de Réception</span>
+                <span className="font-bold flex items-center gap-1.5">
+                  <Phone className="h-3.5 w-3.5 text-[#06B6D4]" /> 
+                  <span className="text-white tracking-widest font-mono">{event.numero_wave}</span>
+                </span>
+              </div>
+            </div>
+
+            <button 
+              onClick={() => setShowInfosModal(false)}
+              className="w-full bg-white/10 hover:bg-white/20 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-widest transition-all border-0"
+            >
+              Fermer
+            </button>
           </div>
         </div>
       )}

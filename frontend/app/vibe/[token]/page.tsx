@@ -24,17 +24,29 @@ import { QRCodeSVG } from "qrcode.react";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 
-interface EventDetails {
+interface CategorieBillet {
+  id: number;
   nom: string;
-  date: string;
-  heure: string;
-  lieu: string;
   prix: number;
-  jauge_max: number;
-  description_ambiance: string | null;
-  url_affiche: string | null;
+  quantite_max: number;
   tickets_sold: number;
   tickets_remaining: number;
+}
+
+interface SessionEvent {
+  id: number;
+  date_session: string;
+  heure_debut: string;
+  heure_fin: string;
+}
+
+interface EventDetails {
+  nom: string;
+  lieu: string;
+  sessions: SessionEvent[];
+  categories: CategorieBillet[];
+  description_ambiance: string | null;
+  url_affiche: string | null;
 }
 
 interface TicketDetails {
@@ -46,9 +58,11 @@ interface TicketDetails {
   qr_code: string | null;
   evenement: {
     nom: string;
-    date: string;
-    heure: string;
     lieu: string;
+    sessions: SessionEvent[];
+  };
+  categorie: {
+    nom: string;
     prix: number;
   };
 }
@@ -70,6 +84,7 @@ export default function PublicVibePage() {
   const [nom, setNom] = useState("");
   const [prenom, setPrenom] = useState("");
   const [phoneVal, setPhoneVal] = useState("");
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
   const [buying, setBuying] = useState(false);
 
   // Simulated payment state
@@ -218,9 +233,13 @@ export default function PublicVibePage() {
       return;
     }
 
-    setBuying(true);
+    if (!selectedCategoryId) {
+      alert("Veuillez sélectionner une catégorie de billet.");
+      return;
+    }
 
-    const waveNum = "+225" + digitsOnly;
+    setBuying(true);
+    const waveNum = "+225" + phoneVal.replace(/\s/g, "");
 
     try {
       const res = await fetch(`${API_URL}/events/${token}/buy`, {
@@ -229,6 +248,7 @@ export default function PublicVibePage() {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
+          categorie_id: selectedCategoryId,
           nom_acheteur: nom,
           prenom_acheteur: prenom,
           telephone_acheteur: waveNum
@@ -332,7 +352,9 @@ export default function PublicVibePage() {
   };
 
   const formRef = useRef<HTMLFormElement>(null);
-  const fillPercent = event ? Math.round((event.tickets_sold / event.jauge_max) * 100) : 0;
+  const totalSold = event?.categories.reduce((acc, c) => acc + c.tickets_sold, 0) || 0;
+  const totalMax = event?.categories.reduce((acc, c) => acc + c.tickets_sold + c.tickets_remaining, 0) || 1;
+  const fillPercent = event ? Math.round((totalSold / totalMax) * 100) : 0;
 
   const glassStyle = {
     background: "rgba(0, 0, 0, 0.45)",
@@ -415,27 +437,31 @@ export default function PublicVibePage() {
                   <h1 className="text-2xl font-display font-black uppercase text-white break-words tracking-tight mt-1">{event.nom}</h1>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Date</span>
-                    <p className="text-white font-medium flex items-center gap-1 mt-0.5">
-                      <Calendar className="h-3.5 w-3.5 text-[#84CC16]" />
-                      {new Date(event.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' })}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Timing</span>
-                    <p className="text-white font-medium flex items-center gap-1 mt-0.5">
-                      <Clock className="h-3.5 w-3.5 text-[#84CC16]" /> {event.heure.slice(0, 5)}
-                    </p>
-                  </div>
+                <div className="space-y-2">
+                  <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Sessions</span>
+                  {event.sessions.map(session => (
+                    <div key={session.id} className="flex justify-between items-center bg-white/5 p-2 rounded-lg text-xs">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="h-3 w-3 text-[#84CC16]" />
+                        <span className="text-white font-medium">
+                          {new Date(session.date_session).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-3 w-3 text-[#06B6D4]" />
+                        <span className="text-white font-medium">
+                          {session.heure_debut.slice(0, 5)} - {session.heure_fin.slice(0, 5)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
 
                 <div className="text-xs">
                   <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold">Lieu</span>
                   <p className="text-white font-medium flex items-center gap-1.5 mt-0.5">
                     <MapPin className="h-4 w-4 text-[#84CC16] shrink-0" />
-                    <span className="truncate">{event.lieu}</span>
+                    <span className="whitespace-normal break-words">{event.lieu}</span>
                   </p>
                 </div>
 
@@ -447,18 +473,30 @@ export default function PublicVibePage() {
               </div>
             </div>
 
-            {/* Price & FOMO Section */}
-            <div className="px-6 mt-6 space-y-2 stagger-item">
-              <div className="flex justify-between items-end">
-                <div>
-                  <span className="text-[9px] text-gray-500 uppercase tracking-widest font-bold block">Le Prix</span>
-                  <div ref={priceRef} className="text-3xl font-display font-black text-[#84CC16]">
-                    {event.prix === 0 ? "GRATUIT" : `${event.prix} FCFA`}
-                  </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-[9px] text-gray-500 uppercase tracking-widest font-bold block">Places Restantes</span>
-                  <p className="text-xs text-gray-300 font-bold">{event.tickets_remaining} / {event.jauge_max}</p>
+            {/* Category Selection & Price Section */}
+            <div className="px-6 mt-6 space-y-4 stagger-item">
+              <div>
+                <span className="text-[9px] text-gray-500 uppercase tracking-widest font-bold block mb-2">Choisir une catégorie</span>
+                <div className="grid gap-2">
+                  {event.categories.map(cat => {
+                    const isSelected = selectedCategoryId === cat.id;
+                    const isSoldOut = cat.tickets_remaining <= 0;
+                    return (
+                      <div 
+                        key={cat.id}
+                        onClick={() => !isSoldOut && setSelectedCategoryId(cat.id)}
+                        className={`p-3 rounded-xl border flex justify-between items-center transition-all ${isSoldOut ? 'opacity-50 cursor-not-allowed bg-white/5 border-white/5' : isSelected ? 'bg-[#84CC16]/10 border-[#84CC16] shadow-[0_0_15px_rgba(132,204,22,0.2)] cursor-pointer' : 'bg-white/5 border-white/10 hover:border-white/30 cursor-pointer'}`}
+                      >
+                        <div>
+                          <h4 className={`font-bold text-sm ${isSelected ? 'text-[#84CC16]' : 'text-white'}`}>{cat.nom}</h4>
+                          <p className="text-[10px] text-gray-400 mt-0.5">{cat.tickets_remaining} places restantes</p>
+                        </div>
+                        <div className={`font-black ${isSelected ? 'text-[#84CC16]' : 'text-white'}`}>
+                          {cat.prix === 0 ? "GRATUIT" : `${cat.prix} FCFA`}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -575,20 +613,17 @@ export default function PublicVibePage() {
                   </div>
                 </div>
 
-                {/* Date & Time */}
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div>
-                    <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Calendar className="h-2.5 w-2.5 text-[#84CC16]" /> Date</span>
-                    <p className="text-white font-medium mt-0.5">
-                      {new Date(ticket.evenement.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' })}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Clock className="h-2.5 w-2.5 text-[#84CC16]" /> Horaire</span>
-                    <p className="text-white font-medium mt-0.5">
-                      {ticket.evenement.heure.slice(0, 5)}
-                    </p>
-                  </div>
+                {/* Date & Time (Sessions) */}
+                <div className="space-y-1.5 text-xs">
+                  <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Calendar className="h-2.5 w-2.5 text-[#84CC16]" /> Sessions</span>
+                  {ticket.evenement.sessions.map((session, idx) => (
+                    <div key={idx} className="flex items-center justify-between text-white font-medium bg-white/5 px-2 py-1.5 rounded-lg">
+                      <span>{new Date(session.date_session).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+                      <span className="flex items-center gap-1 text-[10px] text-gray-400">
+                        <Clock className="h-2.5 w-2.5 text-[#06B6D4]" /> {session.heure_debut.slice(0, 5)} - {session.heure_fin.slice(0, 5)}
+                      </span>
+                    </div>
+                  ))}
                 </div>
 
                 {/* Lieu */}
@@ -606,7 +641,7 @@ export default function PublicVibePage() {
                   <div>
                     <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Tag className="h-2.5 w-2.5 text-[#84CC16]" /> Catégorie</span>
                     <p className="text-[#84CC16] font-bold mt-0.5">
-                      {ticket.evenement.prix === 0 ? "INVITATION" : "STANDARD"}
+                      {ticket.categorie.prix === 0 ? "INVITATION" : ticket.categorie.nom.toUpperCase()}
                     </p>
                   </div>
                 </div>
@@ -669,7 +704,9 @@ export default function PublicVibePage() {
               </div>
               <div className="flex justify-between border-t border-white/5 pt-2">
                 <span className="text-gray-400">Montant à régler :</span>
-                <span className="font-bold text-[#84CC16]">{event.prix} FCFA</span>
+                <span className="font-bold text-[#84CC16]">
+                  {selectedCategoryId ? event.categories.find(c => c.id === selectedCategoryId)?.prix || 0 : 0} FCFA
+                </span>
               </div>
             </div>
 

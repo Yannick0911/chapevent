@@ -21,7 +21,7 @@ def get_db():
 @router.post("/", response_model=schemas.EvenementResponse, status_code=status.HTTP_201_CREATED)
 def create_event(evenement: schemas.EvenementCreate, db: Session = Depends(get_db)):
     # Création de l'événement
-    event_data = evenement.model_dump(exclude={"categories"})
+    event_data = evenement.model_dump(exclude={"categories", "sessions"})
     db_evenement = models.Evenement(**event_data)
     db.add(db_evenement)
     db.commit()
@@ -30,6 +30,10 @@ def create_event(evenement: schemas.EvenementCreate, db: Session = Depends(get_d
     for cat in evenement.categories:
         db_cat = models.CategorieBillet(evenement_id=db_evenement.id, **cat.model_dump())
         db.add(db_cat)
+
+    for session in evenement.sessions:
+        db_session = models.SessionEvent(evenement_id=db_evenement.id, **session.model_dump())
+        db.add(db_session)
     db.commit()
 
     # Génération des tokens sécurisés
@@ -93,12 +97,19 @@ def get_public_event(token_public: str, db: Session = Depends(get_db)):
             "tickets_remaining": max(0, cat.quantite_max - sold)
         })
 
+    sessions_response = []
+    for s in evenement.sessions:
+        sessions_response.append({
+            "id": s.id,
+            "date_session": s.date_session,
+            "heure_debut": s.heure_debut,
+            "heure_fin": s.heure_fin
+        })
+
     return {
         "nom": evenement.nom,
-        "date_debut": evenement.date_debut,
-        "date_fin": evenement.date_fin,
-        "heure": evenement.heure,
         "lieu": evenement.lieu,
+        "sessions": sessions_response,
         "categories": cats_response,
         "description_ambiance": evenement.description_ambiance,
         "url_affiche": evenement.url_affiche
@@ -226,10 +237,14 @@ def get_ticket(reference: str, response: Response, db: Session = Depends(get_db)
         "categorie": ticket.categorie.nom if ticket.categorie else "STANDARD",
         "evenement": {
             "nom": evenement.nom,
-            "date_debut": evenement.date_debut,
-            "date_fin": evenement.date_fin,
-            "heure": evenement.heure,
-            "lieu": evenement.lieu
+            "lieu": evenement.lieu,
+            "sessions": [
+                {
+                    "date_session": s.date_session,
+                    "heure_debut": s.heure_debut,
+                    "heure_fin": s.heure_fin
+                } for s in evenement.sessions
+            ]
         }
     }
 
@@ -276,12 +291,19 @@ def get_admin_event(token_admin: str, db: Session = Depends(get_db)):
             "tickets_remaining": max(0, cat.quantite_max - sold)
         })
 
+    sessions_response = []
+    for s in evenement.sessions:
+        sessions_response.append({
+            "id": s.id,
+            "date_session": s.date_session,
+            "heure_debut": s.heure_debut,
+            "heure_fin": s.heure_fin
+        })
+
     return {
         "nom": evenement.nom,
-        "date_debut": evenement.date_debut,
-        "date_fin": evenement.date_fin,
-        "heure": evenement.heure,
         "lieu": evenement.lieu,
+        "sessions": sessions_response,
         "categories": cats_response,
         "description_ambiance": evenement.description_ambiance,
         "telephone_organisateur": evenement.telephone_organisateur,

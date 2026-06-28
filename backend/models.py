@@ -8,9 +8,6 @@ class Evenement(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     nom = Column(String, nullable=False)
-    date_debut = Column(Date, nullable=False)
-    date_fin = Column(Date, nullable=False)
-    heure = Column(Time, nullable=False)
     lieu = Column(String, nullable=False)
     description_ambiance = Column(Text, nullable=True)
     url_affiche = Column(String, nullable=True)
@@ -20,9 +17,21 @@ class Evenement(Base):
     solde_virtuel = Column(Float, default=0.0, nullable=False)
 
     categories = relationship("CategorieBillet", back_populates="evenement", cascade="all, delete-orphan")
+    sessions = relationship("SessionEvent", back_populates="evenement", cascade="all, delete-orphan")
     liens_acces = relationship("LienAcces", back_populates="evenement", cascade="all, delete-orphan")
     tickets = relationship("Ticket", back_populates="evenement", cascade="all, delete-orphan")
     avis = relationship("Avis", back_populates="evenement", cascade="all, delete-orphan")
+
+class SessionEvent(Base):
+    __tablename__ = "sessions_evenement"
+
+    id = Column(Integer, primary_key=True, index=True)
+    evenement_id = Column(Integer, ForeignKey("evenements.id", ondelete="CASCADE"), nullable=False)
+    date_session = Column(Date, nullable=False)
+    heure_debut = Column(Time, nullable=False)
+    heure_fin = Column(Time, nullable=False)
+
+    evenement = relationship("Evenement", back_populates="sessions")
 
 class CategorieBillet(Base):
     __tablename__ = "categories_billets"

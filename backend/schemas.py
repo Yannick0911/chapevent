@@ -8,12 +8,15 @@ class CategorieBilletCreate(BaseModel):
     prix: int
     quantite_max: int
 
+class SessionEventCreate(BaseModel):
+    date_session: str
+    heure_debut: str
+    heure_fin: str
+
 class EvenementCreate(BaseModel):
     nom: str
-    date_debut: date
-    date_fin: date
-    heure: time
     lieu: str
+    sessions: list[SessionEventCreate]
     categories: list[CategorieBilletCreate]
     description_ambiance: Optional[str] = None
     telephone_organisateur: str
@@ -50,6 +53,12 @@ class TicketBuyRequest(BaseModel):
         return v
 
 
+class SessionEventResponse(BaseModel):
+    id: int
+    date_session: date
+    heure_debut: time
+    heure_fin: time
+
 class CategorieBilletResponse(BaseModel):
     id: int
     nom: str
@@ -63,10 +72,8 @@ class CategorieBilletResponse(BaseModel):
 
 class PublicEventDetails(BaseModel):
     nom: str
-    date_debut: date
-    date_fin: date
-    heure: time
     lieu: str
+    sessions: list[SessionEventResponse]
     categories: list[CategorieBilletResponse]
     description_ambiance: Optional[str] = None
     url_affiche: Optional[str] = None

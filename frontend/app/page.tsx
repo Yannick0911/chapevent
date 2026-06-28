@@ -58,16 +58,23 @@ export default function Home() {
   const [activeNeighborhood, setActiveNeighborhood] = useState<string | null>(null);
   const [badgeRotations, setBadgeRotations] = useState<{[key: string]: number}>({});
 
-  // Date limit: Min is today
+  const [sessions, setSessions] = useState([{ date_session: "", heure_debut: "18:00", heure_fin: "23:00" }]);
   const [todayStr, setTodayStr] = useState("");
-  const [dateDebut, setDateDebut] = useState("");
-  const [dateFin, setDateFin] = useState("");
   useEffect(() => {
     const td = new Date().toISOString().split("T")[0];
     setTodayStr(td);
-    setDateDebut(td);
-    setDateFin(td);
+    setSessions([{ date_session: td, heure_debut: "18:00", heure_fin: "23:00" }]);
   }, []);
+
+  const addSession = () => setSessions([...sessions, { date_session: todayStr, heure_debut: "18:00", heure_fin: "23:00" }]);
+  const updateSession = (idx: number, field: string, val: string) => {
+    const newSessions = [...sessions];
+    newSessions[idx] = { ...newSessions[idx], [field]: val };
+    setSessions(newSessions);
+  };
+  const removeSession = (idx: number) => {
+    if (sessions.length > 1) setSessions(sessions.filter((_, i) => i !== idx));
+  };
 
   const [categories, setCategories] = useState([{ nom: "Standard", prix: "5000", quantite_max: "100" }]);
 
@@ -87,10 +94,7 @@ export default function Home() {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [searching, setSearching] = useState(false);
 
-  // Timing states for Nuits Blanches check
-  const [heureDebut, setHeureDebut] = useState("");
-  const [heureFin, setHeureFin] = useState("");
-  const [seTermineLendemain, setSeTermineLendemain] = useState(false);
+
 
   // Image Upload states
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -257,21 +261,15 @@ export default function Home() {
     if (!isValid) return false;
 
     // Strict date and timing check
-    const heureVal = (formRef.current?.querySelector('input[name="heure"]') as HTMLInputElement)?.value;
-
-    if (dateDebut && heureVal) {
-      const selected = new Date(`${dateDebut}T${heureVal}`);
-      const now = new Date();
-      if (selected < now) {
-        const startHourInput = formRef.current?.querySelector('input[name="heure"]') as HTMLInputElement;
-        if (startHourInput) {
-          startHourInput.setCustomValidity("L'heure de début ne peut pas être passée !");
-          startHourInput.reportValidity();
-          startHourInput.addEventListener("input", () => {
-            startHourInput.setCustomValidity("");
-          }, { once: true });
+    const now = new Date();
+    for (let i = 0; i < sessions.length; i++) {
+      const s = sessions[i];
+      if (s.date_session && s.heure_debut) {
+        const selected = new Date(`${s.date_session}T${s.heure_debut}`);
+        if (selected < now) {
+          alert(`L'heure de début de la session ${i + 1} est passée !`);
+          return false;
         }
-        return false;
       }
     }
 
@@ -307,8 +305,6 @@ export default function Home() {
     const form = formRef.current;
     if (!form) return;
     const nom = (form.querySelector('input[name="nom"]') as HTMLInputElement)?.value || "";
-    const heure = (form.querySelector('input[name="heure"]') as HTMLInputElement)?.value || "";
-    const heure_fin = (form.querySelector('input[name="heure_fin"]') as HTMLInputElement)?.value || "";
     const lieu = (form.querySelector('input[name="lieu"]') as HTMLInputElement)?.value || "";
     const complement = (form.querySelector('input[name="complement_adresse"]') as HTMLInputElement)?.value || "";
     const desc = (form.querySelector('textarea[name="description_ambiance"]') as HTMLInputElement)?.value || "";
@@ -316,11 +312,7 @@ export default function Home() {
 
     setRecapData({ 
       nom, 
-      date_debut: dateDebut,
-      date_fin: dateFin,
-      heure, 
-      heure_fin, 
-      seTermineLendemain, 
+      sessions,
       lieu, 
       complement, 
       categories, 
@@ -339,13 +331,8 @@ export default function Home() {
       }
     } else if (step === 2) {
       if (validateStep2()) {
-        // Nuit Blanche intercept
-        if (heureDebut && heureFin && heureFin < heureDebut && !seTermineLendemain) {
-          setShowTimeModal(true);
-        } else {
-          animateTransition(2, 3);
-          setStep(3);
-        }
+        animateTransition(2, 3);
+        setStep(3);
       }
     } else if (step === 3) {
       if (validateStep3()) {
@@ -437,10 +424,12 @@ export default function Home() {
 
     const data = {
       nom: formData.get("nom"),
-      date_debut: dateDebut,
-      date_fin: dateFin,
-      heure: formData.get("heure") + ":00", 
       lieu: finalLieu,
+      sessions: sessions.map(s => ({
+        date_session: s.date_session,
+        heure_debut: s.heure_debut + ":00",
+        heure_fin: s.heure_fin + ":00"
+      })),
       categories: categories.map(c => ({
         nom: c.nom,
         prix: parseInt(c.prix) || 0,
@@ -636,7 +625,6 @@ export default function Home() {
               <button 
                 type="button"
                 onClick={() => {
-                  setSeTermineLendemain(true);
                   setShowTimeModal(false);
                   const nextStep = 3;
                   animateTransition(2, nextStep);
@@ -829,75 +817,63 @@ export default function Home() {
                     </div>
                     <h2 className="text-xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight stagger-item">Le Spot & Timing</h2>
                     
-                    <div className="grid grid-cols-2 gap-2 stagger-item">
-                      <div className="col-span-1">
-                        <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Début</label>
-                        <input 
-                          required 
-                          type="date" 
-                          value={dateDebut}
-                          onChange={(e) => setDateDebut(e.target.value)}
-                          min={todayStr} 
-                          onFocus={handleInputFocus}
-                          onBlur={handleInputBlur}
-                          className="step-2-input w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all [color-scheme:dark] text-xs rounded-lg" 
-                        />
-                      </div>
-                      <div className="col-span-1">
-                        <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Fin</label>
-                        <input 
-                          required 
-                          type="date" 
-                          value={dateFin}
-                          onChange={(e) => setDateFin(e.target.value)}
-                          min={dateDebut || todayStr} 
-                          onFocus={handleInputFocus}
-                          onBlur={handleInputBlur}
-                          className="step-2-input w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all [color-scheme:dark] text-xs rounded-lg" 
-                        />
-                      </div>
+                    <div className="space-y-4 stagger-item">
+                      <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
+                        Sessions de l'événement
+                      </label>
+                      {sessions.map((session, idx) => (
+                        <div key={idx} className="p-3 bg-white/5 border border-white/10 rounded-xl space-y-3 relative">
+                          <div className="flex justify-between items-center">
+                            <span className="text-[9px] text-[#84CC16] font-bold">Session {idx + 1}</span>
+                            {sessions.length > 1 && (
+                              <button type="button" onClick={() => removeSession(idx)} className="text-[9px] text-red-500 font-bold hover:text-red-400">
+                                Retirer
+                              </button>
+                            )}
+                          </div>
+                          <div>
+                            <label className="block text-[9px] text-gray-500 mb-1">Date</label>
+                            <input 
+                              required 
+                              type="date" 
+                              value={session.date_session}
+                              onChange={(e) => updateSession(idx, 'date_session', e.target.value)}
+                              min={todayStr} 
+                              className="step-2-input w-full bg-black/40 border border-white/10 py-2 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" 
+                            />
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="block text-[9px] text-gray-500 mb-1">Début</label>
+                              <input 
+                                required 
+                                type="time" 
+                                value={session.heure_debut}
+                                onChange={(e) => updateSession(idx, 'heure_debut', e.target.value)}
+                                className="step-2-input w-full bg-black/40 border border-white/10 py-2 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" 
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[9px] text-gray-500 mb-1">Fin</label>
+                              <input 
+                                required 
+                                type="time" 
+                                value={session.heure_fin}
+                                onChange={(e) => updateSession(idx, 'heure_fin', e.target.value)}
+                                className="step-2-input w-full bg-black/40 border border-white/10 py-2 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" 
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={addSession}
+                        className="mt-2 text-[10px] text-[#84CC16] font-bold flex items-center justify-center gap-1 w-full bg-[#84CC16]/10 py-2 rounded-lg hover:bg-[#84CC16]/20 transition-colors border border-[#84CC16]/20"
+                      >
+                        + Ajouter une date
+                      </button>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 stagger-item mt-3">
-                      <div className="col-span-1">
-                        <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Début</label>
-                        <input 
-                          required 
-                          name="heure" 
-                          type="time" 
-                          value={heureDebut}
-                          onFocus={handleInputFocus}
-                          onBlur={handleInputBlur}
-                          onChange={(e) => setHeureDebut(e.target.value)}
-                          className="step-2-input w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all [color-scheme:dark] text-xs rounded-lg" 
-                        />
-                      </div>
-                      <div className="col-span-1">
-                        <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Fin <span className="text-[8px] text-gray-500 font-normal lowercase">(à peu près)</span></label>
-                        <input 
-                          name="heure_fin" 
-                          type="time" 
-                          value={heureFin}
-                          onFocus={handleInputFocus}
-                          onBlur={handleInputBlur}
-                          onChange={(e) => setHeureFin(e.target.value)}
-                          className="w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all [color-scheme:dark] text-xs rounded-lg" 
-                        />
-                      </div>
-                    </div>
-
-                    {/* Nuits Blanches check */}
-                    {heureDebut && heureFin && heureFin < heureDebut && (
-                      <div className="flex items-center gap-2 mt-1 px-3 py-2 rounded-lg bg-[#F43F5E]/10 border border-[#F43F5E]/20 text-[10px] text-[#F43F5E] animate-pulse stagger-item">
-                        <input 
-                          type="checkbox" 
-                          id="lendemain" 
-                          checked={seTermineLendemain} 
-                          onChange={(e) => setSeTermineLendemain(e.target.checked)} 
-                          className="rounded border-white/20 bg-transparent text-[#84CC16] focus:ring-0 focus:ring-offset-0 h-3.5 w-3.5"
-                        />
-                        <label htmlFor="lendemain" className="cursor-pointer font-medium select-none">L'événement se termine le lendemain ?</label>
-                      </div>
-                    )}
 
                     <div className="relative stagger-item">
                       <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Lieu de la Vibe</label>
@@ -926,7 +902,7 @@ export default function Home() {
 
                       {/* Nominatim Suggestions dropdown */}
                       {showSuggestions && suggestions.length > 0 && (
-                        <div className="absolute z-30 left-0 right-0 mt-1 bg-[#121124] border border-white/10 rounded-xl overflow-hidden shadow-2xl max-h-40 overflow-y-auto">
+                        <div className="absolute z-50 w-full left-0 mt-1 bg-[#121124] border border-white/10 rounded-xl overflow-hidden shadow-2xl max-h-40 overflow-y-auto">
                           {suggestions.map((item, idx) => (
                             <div 
                               key={idx} 
@@ -1044,11 +1020,11 @@ export default function Home() {
                           <div className="flex gap-2">
                             <div className="flex-1">
                               <label className="block text-[10px] text-gray-400 uppercase">Prix (FCFA)</label>
-                              <input required type="number" value={cat.prix} onChange={e => updateCategory(idx, 'prix', e.target.value)} className="w-full bg-transparent border-b border-white/20 py-1 text-white text-xs"/>
+                              <input required type="number" min="0" onKeyDown={blockInvalidNumberChars} onInput={sanitizeNumberInput} value={cat.prix} onChange={e => updateCategory(idx, 'prix', e.target.value)} className="w-full bg-transparent border-b border-white/20 py-1 text-white text-xs"/>
                             </div>
                             <div className="flex-1">
                               <label className="block text-[10px] text-gray-400 uppercase">Places Max</label>
-                              <input required type="number" value={cat.quantite_max} onChange={e => updateCategory(idx, 'quantite_max', e.target.value)} className="w-full bg-transparent border-b border-white/20 py-1 text-white text-xs"/>
+                              <input required type="number" min="0" onKeyDown={blockInvalidNumberChars} onInput={sanitizeNumberInput} value={cat.quantite_max} onChange={e => updateCategory(idx, 'quantite_max', e.target.value)} className="w-full bg-transparent border-b border-white/20 py-1 text-white text-xs"/>
                             </div>
                           </div>
                         </div>
@@ -1218,6 +1194,8 @@ export default function Home() {
                           onChange={handlePhoneChange}
                           onFocus={handleInputFocus}
                           onBlur={handleInputBlur}
+                          onKeyDown={blockInvalidNumberChars}
+                          onInput={sanitizeNumberInput}
                           className="flex-1 bg-transparent py-3 text-white placeholder-gray-500 focus:outline-none text-xs font-mono" 
                           placeholder="07 00 00 00 00" 
                         />
@@ -1283,21 +1261,24 @@ export default function Home() {
                           )}
                         </div>
 
-                        {/* Date & Time */}
-                        <div className="grid grid-cols-2 gap-2 text-xs">
-                          <div>
-                            <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Calendar className="h-2.5 w-2.5 text-[#84CC16]" /> Date</span>
-                            <p className="text-white font-medium">
-                              {recapData?.date_debut ? new Date(recapData.date_debut).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) : ""}
-                              {recapData?.date_fin && recapData.date_fin !== recapData.date_debut ? ` - ${new Date(recapData.date_fin).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}` : ""}
-                            </p>
-                          </div>
-                          <div>
-                            <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Clock className="h-2.5 w-2.5 text-[#84CC16]" /> Timing</span>
-                            <p className="text-white font-medium">
-                              {recapData?.heure} {recapData?.heure_fin ? `à ${recapData.heure_fin}${recapData.seTermineLendemain ? ' (le lendemain)' : ''}` : ""}
-                            </p>
-                          </div>
+                        {/* Sessions */}
+                        <div className="space-y-2 text-xs">
+                          {sessions.map((session, idx) => (
+                            <div key={idx} className="flex justify-between items-center bg-white/5 p-2 rounded-lg">
+                              <div className="flex items-center gap-2">
+                                <Calendar className="h-3 w-3 text-[#84CC16]" />
+                                <span className="text-white font-medium">
+                                  {session.date_session ? new Date(session.date_session).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) : ""}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Clock className="h-3 w-3 text-[#06B6D4]" />
+                                <span className="text-white font-medium">
+                                  {session.heure_debut} - {session.heure_fin}
+                                </span>
+                              </div>
+                            </div>
+                          ))}
                         </div>
 
                         {/* Lieu */}
