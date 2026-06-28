@@ -3,13 +3,18 @@ from pydantic import BaseModel, field_validator
 from datetime import date, time
 from typing import Optional
 
+class CategorieBilletCreate(BaseModel):
+    nom: str
+    prix: int
+    quantite_max: int
+
 class EvenementCreate(BaseModel):
     nom: str
-    date: date
+    date_debut: date
+    date_fin: date
     heure: time
     lieu: str
-    prix: int
-    jauge_max: int
+    categories: list[CategorieBilletCreate]
     description_ambiance: Optional[str] = None
     telephone_organisateur: str
     numero_wave: str
@@ -32,6 +37,7 @@ class EvenementResponse(BaseModel):
 
 
 class TicketBuyRequest(BaseModel):
+    categorie_id: int
     nom_acheteur: str
     prenom_acheteur: str
     telephone_acheteur: str
@@ -44,17 +50,26 @@ class TicketBuyRequest(BaseModel):
         return v
 
 
-class PublicEventDetails(BaseModel):
+class CategorieBilletResponse(BaseModel):
+    id: int
     nom: str
-    date: date
-    heure: time
-    lieu: str
     prix: int
-    jauge_max: int
-    description_ambiance: Optional[str] = None
-    url_affiche: Optional[str] = None
+    quantite_max: int
     tickets_sold: int
     tickets_remaining: int
+
+    class Config:
+        from_attributes = True
+
+class PublicEventDetails(BaseModel):
+    nom: str
+    date_debut: date
+    date_fin: date
+    heure: time
+    lieu: str
+    categories: list[CategorieBilletResponse]
+    description_ambiance: Optional[str] = None
+    url_affiche: Optional[str] = None
 
     class Config:
         from_attributes = True

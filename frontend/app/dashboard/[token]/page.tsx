@@ -20,13 +20,29 @@ import {
   Info
 } from "lucide-react";
 
+interface CategorieBillet {
+  id: number;
+  nom: string;
+  prix: number;
+  quantite_max: number;
+  tickets_sold: number;
+  tickets_remaining: number;
+}
+interface Guest {
+  id: string;
+  nom: string;
+  prenom: string;
+  categorie: string;
+  statut: string;
+  suggestion_chanson: string | null;
+}
 interface AdminEventDetails {
   nom: string;
-  date: string;
+  date_debut: string;
+  date_fin: string;
   heure: string;
   lieu: string;
-  prix: number;
-  jauge_max: number;
+  categories: CategorieBillet[];
   description_ambiance: string | null;
   telephone_organisateur: string;
   numero_wave: string;
@@ -35,6 +51,7 @@ interface AdminEventDetails {
   tickets_sold: number;
   tickets_remaining: number;
   token_public: string;
+  guests: Guest[];
 }
 
 export default function OrganizerDashboard() {
@@ -56,6 +73,9 @@ export default function OrganizerDashboard() {
   const [kycFile, setKycFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadSuccess, setUploadSuccess] = useState(false);
+
+  // Category Filter state
+  const [activeCategoryFilter, setActiveCategoryFilter] = useState<string | null>(null);
 
   const getApiUrl = () => {
     if (typeof window === "undefined") {
@@ -289,7 +309,7 @@ export default function OrganizerDashboard() {
             <div className="text-right">
               <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold block">JAUGE MAX</p>
               <h4 className="text-3xl font-extrabold text-white/40 mt-1">
-                / {event.jauge_max}
+                / {event.tickets_sold + event.tickets_remaining}
               </h4>
             </div>
           </div>
@@ -297,7 +317,7 @@ export default function OrganizerDashboard() {
           <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden">
             <div 
               className="h-full bg-gradient-to-r from-[#06B6D4] to-[#84CC16] rounded-full shadow-[0_0_10px_rgba(6, 182, 212, 0.5)]"
-              style={{ width: `${(event.tickets_sold / event.jauge_max) * 100}%` }}
+              style={{ width: `${(event.tickets_sold / (event.tickets_sold + event.tickets_remaining || 1)) * 100}%` }}
             />
           </div>
         </div>
@@ -341,7 +361,9 @@ export default function OrganizerDashboard() {
             <div className="flex justify-between">
               <span className="text-gray-400">Date :</span>
               <span className="font-bold flex items-center gap-1">
-                <Calendar className="h-3.5 w-3.5 text-[#84CC16]" /> {new Date(event.date).toLocaleDateString('fr-FR')}
+                <Calendar className="h-3.5 w-3.5 text-[#84CC16]" /> 
+                {new Date(event.date_debut).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}
+                {event.date_fin && event.date_fin !== event.date_debut ? ` - ${new Date(event.date_fin).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}` : ''}
               </span>
             </div>
             <div className="flex justify-between">
@@ -356,6 +378,64 @@ export default function OrganizerDashboard() {
                 <MapPin className="h-3.5 w-3.5 text-[#84CC16] shrink-0" /> {event.lieu}
               </span>
             </div>
+          </div>
+        </div>
+
+        {/* Guest List & Categories */}
+        <div className="stagger-item space-y-4 pt-4">
+          <h3 className="text-xs font-black uppercase tracking-widest text-[#84CC16] flex items-center gap-2">
+            <Ticket className="h-4 w-4" /> La Guest List
+          </h3>
+          
+          {/* Filters */}
+          <div className="flex flex-wrap gap-2">
+            <button 
+              onClick={() => setActiveCategoryFilter(null)}
+              className={`text-[10px] px-3 py-1.5 rounded-full font-bold uppercase tracking-wider transition-all border ${activeCategoryFilter === null ? 'bg-[#84CC16] text-black border-[#84CC16] shadow-[0_0_15px_rgba(132,204,22,0.4)]' : 'bg-white/5 border-white/10 text-gray-400 hover:border-white/30'}`}
+            >
+              TOUS ({event.guests.length})
+            </button>
+            {event.categories.map(cat => (
+              <button 
+                key={cat.id}
+                onClick={() => setActiveCategoryFilter(cat.nom)}
+                className={`text-[10px] px-3 py-1.5 rounded-full font-bold uppercase tracking-wider transition-all border ${activeCategoryFilter === cat.nom ? 'bg-[#06B6D4] text-black border-[#06B6D4] shadow-[0_0_15px_rgba(6,182,212,0.4)]' : 'bg-white/5 border-white/10 text-gray-400 hover:border-white/30'}`}
+              >
+                {cat.nom} ({cat.tickets_sold})
+              </button>
+            ))}
+          </div>
+
+          {/* List */}
+          <div className="space-y-3">
+            {event.guests.filter(g => !activeCategoryFilter || g.categorie === activeCategoryFilter).map(guest => (
+              <div 
+                key={guest.id} 
+                className="bg-black/40 border border-white/5 rounded-2xl p-4 flex flex-col gap-2"
+                style={{ backdropFilter: "blur(10px)" }}
+              >
+                <div className="flex justify-between items-start">
+                  <div>
+                    <span className="text-[9px] uppercase tracking-widest font-black text-[#84CC16] block mb-0.5">{guest.categorie}</span>
+                    <h4 className="text-white font-black text-sm uppercase">{guest.nom} {guest.prenom}</h4>
+                  </div>
+                  <span className="text-[8px] uppercase px-2 py-1 rounded bg-white/10 text-white font-bold">
+                    {guest.statut}
+                  </span>
+                </div>
+                {guest.suggestion_chanson && (
+                  <div className="bg-white/5 border-l-2 border-[#06B6D4] p-2 rounded-r-lg mt-1">
+                    <span className="text-[8px] text-gray-500 uppercase font-black block mb-0.5">🎵 Suggestion Musicale</span>
+                    <p className="text-gray-300 text-xs italic">"{guest.suggestion_chanson}"</p>
+                  </div>
+                )}
+              </div>
+            ))}
+            {event.guests.length === 0 && (
+              <div className="text-center py-6 text-gray-500 text-xs italic">
+                Aucun invité pour le moment.
+              </div>
+            )}
           </div>
         </div>
 

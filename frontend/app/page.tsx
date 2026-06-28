@@ -60,9 +60,26 @@ export default function Home() {
 
   // Date limit: Min is today
   const [todayStr, setTodayStr] = useState("");
+  const [dateDebut, setDateDebut] = useState("");
+  const [dateFin, setDateFin] = useState("");
   useEffect(() => {
-    setTodayStr(new Date().toISOString().split("T")[0]);
+    const td = new Date().toISOString().split("T")[0];
+    setTodayStr(td);
+    setDateDebut(td);
+    setDateFin(td);
   }, []);
+
+  const [categories, setCategories] = useState([{ nom: "Standard", prix: "5000", quantite_max: "100" }]);
+
+  const addCategory = () => setCategories([...categories, { nom: "", prix: "", quantite_max: "" }]);
+  const updateCategory = (idx: number, field: string, val: string) => {
+    const newCats = [...categories];
+    newCats[idx] = { ...newCats[idx], [field]: val };
+    setCategories(newCats);
+  };
+  const removeCategory = (idx: number) => {
+    if (categories.length > 1) setCategories(categories.filter((_, i) => i !== idx));
+  };
 
   // Autocomplete state for Nominatim
   const [lieuVal, setLieuVal] = useState("");
@@ -240,11 +257,10 @@ export default function Home() {
     if (!isValid) return false;
 
     // Strict date and timing check
-    const dateVal = (formRef.current?.querySelector('input[name="date"]') as HTMLInputElement)?.value;
     const heureVal = (formRef.current?.querySelector('input[name="heure"]') as HTMLInputElement)?.value;
 
-    if (dateVal && heureVal) {
-      const selected = new Date(`${dateVal}T${heureVal}`);
+    if (dateDebut && heureVal) {
+      const selected = new Date(`${dateDebut}T${heureVal}`);
       const now = new Date();
       if (selected < now) {
         const startHourInput = formRef.current?.querySelector('input[name="heure"]') as HTMLInputElement;
@@ -263,15 +279,10 @@ export default function Home() {
   };
 
   const validateStep3 = () => {
-    const inputs = formRef.current?.querySelectorAll(".step-3-input");
     let isValid = true;
-    inputs?.forEach((input) => {
-      if (input instanceof HTMLInputElement) {
-        if (!input.checkValidity()) {
-          input.reportValidity();
-          isValid = false;
-        }
-      }
+    if (categories.length === 0) return false;
+    categories.forEach(cat => {
+      if (!cat.nom || !cat.prix || !cat.quantite_max) isValid = false;
     });
     return isValid;
   };
@@ -296,26 +307,23 @@ export default function Home() {
     const form = formRef.current;
     if (!form) return;
     const nom = (form.querySelector('input[name="nom"]') as HTMLInputElement)?.value || "";
-    const date = (form.querySelector('input[name="date"]') as HTMLInputElement)?.value || "";
     const heure = (form.querySelector('input[name="heure"]') as HTMLInputElement)?.value || "";
     const heure_fin = (form.querySelector('input[name="heure_fin"]') as HTMLInputElement)?.value || "";
     const lieu = (form.querySelector('input[name="lieu"]') as HTMLInputElement)?.value || "";
     const complement = (form.querySelector('input[name="complement_adresse"]') as HTMLInputElement)?.value || "";
-    const prix = (form.querySelector('input[name="prix"]') as HTMLInputElement)?.value || "0";
-    const jauge = (form.querySelector('input[name="jauge_max"]') as HTMLInputElement)?.value || "";
     const desc = (form.querySelector('textarea[name="description_ambiance"]') as HTMLInputElement)?.value || "";
     const dresscode = (form.querySelector('input[name="dresscode"]') as HTMLInputElement)?.value || "";
 
     setRecapData({ 
       nom, 
-      date, 
+      date_debut: dateDebut,
+      date_fin: dateFin,
       heure, 
       heure_fin, 
       seTermineLendemain, 
       lieu, 
       complement, 
-      prix, 
-      jauge, 
+      categories, 
       wave: "+225 " + phoneVal, 
       desc,
       dresscode,
@@ -429,11 +437,15 @@ export default function Home() {
 
     const data = {
       nom: formData.get("nom"),
-      date: formData.get("date"),
+      date_debut: dateDebut,
+      date_fin: dateFin,
       heure: formData.get("heure") + ":00", 
       lieu: finalLieu,
-      prix: parseInt(formData.get("prix") as string, 10),
-      jauge_max: parseInt(formData.get("jauge_max") as string, 10),
+      categories: categories.map(c => ({
+        nom: c.nom,
+        prix: parseInt(c.prix) || 0,
+        quantite_max: parseInt(c.quantite_max) || 0
+      })),
       description_ambiance: formData.get("description_ambiance") + 
         (formData.get("dresscode") ? ` [Dresscode: ${formData.get("dresscode")}]` : ""),
       telephone_organisateur: waveNum,
@@ -651,7 +663,7 @@ export default function Home() {
             </div>
             <h3 className="text-lg font-display font-black text-[#84CC16] uppercase">Confirmation</h3>
             <p className="text-xs text-gray-300">
-              Confirmes-tu que le prix du ticket est de <strong className="text-white text-sm">{(formRef.current?.querySelector('input[name="prix"]') as HTMLInputElement)?.value || 0} FCFA</strong> pour une jauge maximale de <strong className="text-white text-sm">{(formRef.current?.querySelector('input[name="jauge_max"]') as HTMLInputElement)?.value || 0} places</strong> ?
+              Confirmes-tu les catégories créées ?
             </p>
             <div className="flex gap-3 pt-2">
               <button 
@@ -817,19 +829,35 @@ export default function Home() {
                     </div>
                     <h2 className="text-xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight stagger-item">Le Spot & Timing</h2>
                     
-                    <div className="grid grid-cols-3 gap-2 stagger-item">
+                    <div className="grid grid-cols-2 gap-2 stagger-item">
                       <div className="col-span-1">
-                        <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Date</label>
+                        <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Début</label>
                         <input 
                           required 
-                          name="date" 
                           type="date" 
+                          value={dateDebut}
+                          onChange={(e) => setDateDebut(e.target.value)}
                           min={todayStr} 
                           onFocus={handleInputFocus}
                           onBlur={handleInputBlur}
                           className="step-2-input w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all [color-scheme:dark] text-xs rounded-lg" 
                         />
                       </div>
+                      <div className="col-span-1">
+                        <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Fin</label>
+                        <input 
+                          required 
+                          type="date" 
+                          value={dateFin}
+                          onChange={(e) => setDateFin(e.target.value)}
+                          min={dateDebut || todayStr} 
+                          onFocus={handleInputFocus}
+                          onBlur={handleInputBlur}
+                          className="step-2-input w-full bg-white/5 border-b border-white/20 py-2.5 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all [color-scheme:dark] text-xs rounded-lg" 
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 stagger-item mt-3">
                       <div className="col-span-1">
                         <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Début</label>
                         <input 
@@ -996,67 +1024,42 @@ export default function Home() {
                     </div>
                     <h2 className="text-xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight stagger-item">Le Prix & Le Flex</h2>
                     
-                    <div className="stagger-item">
-                      <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Prix du ticket (FCFA)</label>
-                      <input 
-                        required 
-                        name="prix" 
-                        type="number" 
-                        min="0" 
-                        step="1"
-                        onKeyDown={blockInvalidNumberChars}
-                        onChange={sanitizeNumberInput}
-                        onFocus={handleInputFocus}
-                        onBlur={handleInputBlur}
-                        className="step-3-input w-full bg-white/5 border-b border-white/20 py-3 px-4 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" 
-                        placeholder="Saisir le prix ou choisir..." 
-                      />
-                      
-                      {/* Price suggestions with sticker-style selection */}
-                      <div className="flex flex-wrap gap-2 mt-3">
-                        {[
-                          { label: "Gratuit", value: 0 },
-                          { label: "2 000 FCFA", value: 2000 },
-                          { label: "5 000 FCFA", value: 5000 },
-                          { label: "10 000 FCFA", value: 10000 }
-                        ].map((price, idx) => {
-                          const isSel = activePrice === price.value;
-                          const rot = badgeRotations[`price-${idx}`] || 0;
-                          return (
-                            <button
-                              key={price.label}
-                              type="button"
-                              onClick={() => handleBadgeSelect(price.value, 'price', idx)}
-                              style={{
-                                transform: isSel ? `scale(1.05) rotate(${rot}deg)` : 'scale(1) rotate(0deg)',
-                                borderColor: isSel ? '#84CC16' : 'rgba(255,255,255,0.1)',
-                                boxShadow: isSel ? '0 0 15px rgba(132, 204, 22, 0.4)' : 'none',
-                                transition: 'all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)'
-                              }}
-                              className="text-xs bg-white/5 border border-transparent px-3 py-1.5 rounded-full text-gray-300 font-medium"
-                            >
-                              {price.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="stagger-item">
-                      <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Jauge Maximale (Nombre de places)</label>
-                      <input 
-                        required 
-                        name="jauge_max" 
-                        type="number" 
-                        min="1" 
-                        step="1"
-                        onKeyDown={blockInvalidNumberChars}
-                        onChange={sanitizeNumberInput}
-                        onFocus={handleInputFocus}
-                        onBlur={handleInputBlur}
-                        className="step-3-input w-full bg-white/5 border-b border-white/20 py-3 px-4 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" 
-                        placeholder="Ex: 100, 250..." 
-                      />
+                    <div className="stagger-item max-h-[300px] overflow-y-auto pr-2 space-y-4">
+                      {categories.map((cat, idx) => (
+                        <div key={idx} className="bg-white/5 p-4 rounded-xl border border-white/10 relative">
+                          <button 
+                            type="button" 
+                            onClick={() => removeCategory(idx)} 
+                            className="absolute top-2 right-2 text-gray-500 hover:text-red-500"
+                          >
+                            X
+                          </button>
+                          <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Nom (ex: Standard, VIP)</label>
+                          <input 
+                            required 
+                            value={cat.nom}
+                            onChange={e => updateCategory(idx, 'nom', e.target.value)}
+                            className="w-full bg-transparent border-b border-white/20 py-2 text-white mb-3 text-xs"
+                          />
+                          <div className="flex gap-2">
+                            <div className="flex-1">
+                              <label className="block text-[10px] text-gray-400 uppercase">Prix (FCFA)</label>
+                              <input required type="number" value={cat.prix} onChange={e => updateCategory(idx, 'prix', e.target.value)} className="w-full bg-transparent border-b border-white/20 py-1 text-white text-xs"/>
+                            </div>
+                            <div className="flex-1">
+                              <label className="block text-[10px] text-gray-400 uppercase">Places Max</label>
+                              <input required type="number" value={cat.quantite_max} onChange={e => updateCategory(idx, 'quantite_max', e.target.value)} className="w-full bg-transparent border-b border-white/20 py-1 text-white text-xs"/>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                      <button 
+                        type="button" 
+                        onClick={addCategory}
+                        className="w-full border border-dashed border-[#84CC16]/50 text-[#84CC16] py-3 rounded-xl text-xs font-bold"
+                      >
+                        + Ajouter une catégorie
+                      </button>
                     </div>
                   </div>
 
@@ -1285,7 +1288,8 @@ export default function Home() {
                           <div>
                             <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Calendar className="h-2.5 w-2.5 text-[#84CC16]" /> Date</span>
                             <p className="text-white font-medium">
-                              {recapData?.date ? new Date(recapData.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' }) : ""}
+                              {recapData?.date_debut ? new Date(recapData.date_debut).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) : ""}
+                              {recapData?.date_fin && recapData.date_fin !== recapData.date_debut ? ` - ${new Date(recapData.date_fin).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}` : ""}
                             </p>
                           </div>
                           <div>
@@ -1306,16 +1310,15 @@ export default function Home() {
                         </div>
 
                         {/* Price & Max seats */}
-                        <div className="grid grid-cols-2 gap-2 text-xs border-t border-white/5 pt-2">
-                          <div>
-                            <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Tag className="h-2.5 w-2.5 text-[#84CC16]" /> Prix</span>
-                            <p className="text-[#84CC16] font-bold">
-                              {recapData?.prix === "0" || !recapData?.prix ? "GRATUIT" : `${recapData?.prix} FCFA`}
-                            </p>
-                          </div>
-                          <div>
-                            <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Users className="h-2.5 w-2.5 text-[#84CC16]" /> Jauge Max</span>
-                            <p className="text-white font-bold">{recapData?.jauge} places</p>
+                        <div className="text-xs border-t border-white/5 pt-2">
+                          <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5 mb-1"><Tag className="h-2.5 w-2.5 text-[#84CC16]" /> Catégories</span>
+                          <div className="space-y-1">
+                            {recapData?.categories?.map((c: any, i: number) => (
+                              <div key={i} className="flex justify-between text-[10px]">
+                                <span className="text-white">{c.nom}</span>
+                                <span className="text-[#84CC16] font-bold">{c.prix === "0" ? "Gratuit" : `${c.prix} FCFA`} <span className="text-gray-500 font-normal">({c.quantite_max} pl.)</span></span>
+                              </div>
+                            ))}
                           </div>
                         </div>
 

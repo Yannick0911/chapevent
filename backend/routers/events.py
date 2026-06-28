@@ -21,10 +21,16 @@ def get_db():
 @router.post("/", response_model=schemas.EvenementResponse, status_code=status.HTTP_201_CREATED)
 def create_event(evenement: schemas.EvenementCreate, db: Session = Depends(get_db)):
     # Création de l'événement
-    db_evenement = models.Evenement(**evenement.model_dump())
+    event_data = evenement.model_dump(exclude={"categories"})
+    db_evenement = models.Evenement(**event_data)
     db.add(db_evenement)
     db.commit()
     db.refresh(db_evenement)
+
+    for cat in evenement.categories:
+        db_cat = models.CategorieBillet(evenement_id=db_evenement.id, **cat.model_dump())
+        db.add(db_cat)
+    db.commit()
 
     # Génération des tokens sécurisés
     token_public = secrets.token_urlsafe(16)
@@ -72,24 +78,30 @@ def get_public_event(token_public: str, db: Session = Depends(get_db)):
     if not evenement:
         raise HTTPException(status_code=404, detail="Événement introuvable")
 
-    tickets_sold = db.query(models.Ticket).filter(
-        models.Ticket.evenement_id == evenement.id,
-        models.Ticket.statut.in_(["paid", "valide", "scanned", "boisson_recuperee"])
-    ).count()
-
-    tickets_remaining = max(0, evenement.jauge_max - tickets_sold)
+    cats_response = []
+    for cat in evenement.categories:
+        sold = db.query(models.Ticket).filter(
+            models.Ticket.categorie_id == cat.id,
+            models.Ticket.statut.in_(["paid", "valide", "scanned", "boisson_recuperee"])
+        ).count()
+        cats_response.append({
+            "id": cat.id,
+            "nom": cat.nom,
+            "prix": cat.prix,
+            "quantite_max": cat.quantite_max,
+            "tickets_sold": sold,
+            "tickets_remaining": max(0, cat.quantite_max - sold)
+        })
 
     return {
         "nom": evenement.nom,
-        "date": evenement.date,
+        "date_debut": evenement.date_debut,
+        "date_fin": evenement.date_fin,
         "heure": evenement.heure,
         "lieu": evenement.lieu,
-        "prix": evenement.prix,
-        "jauge_max": evenement.jauge_max,
+        "categories": cats_response,
         "description_ambiance": evenement.description_ambiance,
-        "url_affiche": evenement.url_affiche,
-        "tickets_sold": tickets_sold,
-        "tickets_remaining": tickets_remaining
+        "url_affiche": evenement.url_affiche
     }
 
 
@@ -103,18 +115,23 @@ def buy_ticket(token_public: str, request: schemas.TicketBuyRequest, db: Session
     if not evenement:
         raise HTTPException(status_code=404, detail="Événement introuvable")
 
+    cat = db.query(models.CategorieBillet).filter(models.CategorieBillet.id == request.categorie_id).first()
+    if not cat or cat.evenement_id != evenement.id:
+        raise HTTPException(status_code=400, detail="Catégorie de billet invalide")
+
     tickets_sold = db.query(models.Ticket).filter(
-        models.Ticket.evenement_id == evenement.id,
+        models.Ticket.categorie_id == cat.id,
         models.Ticket.statut.in_(["paid", "valide", "scanned", "boisson_recuperee"])
     ).count()
 
-    if tickets_sold >= evenement.jauge_max:
-        raise HTTPException(status_code=400, detail="Guichet fermé, plus de places disponibles !")
+    if tickets_sold >= cat.quantite_max:
+        raise HTTPException(status_code=400, detail="Guichet fermé pour cette catégorie, plus de places disponibles !")
 
     # Create Ticket with 'pending' status
     ref = str(uuid.uuid4())
     db_ticket = models.Ticket(
         evenement_id=evenement.id,
+        categorie_id=cat.id,
         nom_acheteur=request.nom_acheteur,
         prenom_acheteur=request.prenom_acheteur,
         telephone_acheteur=request.telephone_acheteur,
@@ -177,7 +194,8 @@ async def webhook_cinetpay(request: Request, db: Session = Depends(get_db)):
         # Credit event balance
         evenement = db.query(models.Evenement).filter(models.Evenement.id == ticket.evenement_id).first()
         if evenement:
-            evenement.solde_virtuel += float(evenement.prix)
+            prix = ticket.categorie.prix if ticket.categorie else 0
+            evenement.solde_virtuel += float(prix)
 
         db.commit()
         db.refresh(ticket)
@@ -205,12 +223,13 @@ def get_ticket(reference: str, response: Response, db: Session = Depends(get_db)
         "telephone_acheteur": ticket.telephone_acheteur,
         "statut": ticket.statut,
         "qr_code": ticket.qr_code,
+        "categorie": ticket.categorie.nom if ticket.categorie else "STANDARD",
         "evenement": {
             "nom": evenement.nom,
-            "date": evenement.date,
+            "date_debut": evenement.date_debut,
+            "date_fin": evenement.date_fin,
             "heure": evenement.heure,
-            "lieu": evenement.lieu,
-            "prix": evenement.prix
+            "lieu": evenement.lieu
         }
     }
 
@@ -225,28 +244,54 @@ def get_admin_event(token_admin: str, db: Session = Depends(get_db)):
     if not evenement:
         raise HTTPException(status_code=404, detail="Événement introuvable")
 
-    tickets_sold = db.query(models.Ticket).filter(
+    guests = db.query(models.Ticket).filter(
         models.Ticket.evenement_id == evenement.id,
         models.Ticket.statut.in_(["paid", "valide", "scanned", "boisson_recuperee"])
-    ).count()
+    ).all()
 
-    tickets_remaining = max(0, evenement.jauge_max - tickets_sold)
+    guest_list = []
+    for g in guests:
+        guest_list.append({
+            "id": g.id,
+            "nom": g.nom_acheteur,
+            "prenom": g.prenom_acheteur,
+            "categorie": g.categorie.nom if g.categorie else "N/A",
+            "statut": g.statut,
+            "suggestion_chanson": g.suggestion_chanson
+        })
+
+    cats_response = []
+    tickets_sold = 0
+    total_jauge = 0
+    for cat in evenement.categories:
+        sold = sum(1 for g in guests if g.categorie_id == cat.id)
+        tickets_sold += sold
+        total_jauge += cat.quantite_max
+        cats_response.append({
+            "id": cat.id,
+            "nom": cat.nom,
+            "prix": cat.prix,
+            "quantite_max": cat.quantite_max,
+            "tickets_sold": sold,
+            "tickets_remaining": max(0, cat.quantite_max - sold)
+        })
 
     return {
         "nom": evenement.nom,
-        "date": evenement.date,
+        "date_debut": evenement.date_debut,
+        "date_fin": evenement.date_fin,
         "heure": evenement.heure,
         "lieu": evenement.lieu,
-        "prix": evenement.prix,
-        "jauge_max": evenement.jauge_max,
+        "categories": cats_response,
         "description_ambiance": evenement.description_ambiance,
         "telephone_organisateur": evenement.telephone_organisateur,
         "numero_wave": evenement.numero_wave,
         "is_kyc_verified": evenement.is_kyc_verified,
         "solde_virtuel": evenement.solde_virtuel,
         "tickets_sold": tickets_sold,
-        "tickets_remaining": tickets_remaining,
-        "token_public": lien.token_public
+        "tickets_remaining": max(0, total_jauge - tickets_sold),
+        "token_public": lien.token_public,
+        "guests": guest_list
     }
 
 @router.post("/scan/{ticket_uuid}")
