@@ -20,6 +20,9 @@ import {
   Info,
   User
 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
+import html2canvas from "html2canvas";
+import jsPDF from "jspdf";
 
 interface EventDetails {
   nom: string;
@@ -304,6 +307,30 @@ export default function PublicVibePage() {
     }
   };
 
+  const downloadImage = async () => {
+    const ticketElement = document.getElementById("ticket-capture");
+    if (!ticketElement || !ticket) return;
+    const canvas = await html2canvas(ticketElement, { scale: 3, backgroundColor: "#0a0914", useCORS: true });
+    const link = document.createElement("a");
+    link.download = `Ticket_${ticket.evenement.nom.replace(/\s+/g, '_')}_${ticket.prenom_acheteur}.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  };
+
+  const downloadPDF = async () => {
+    const ticketElement = document.getElementById("ticket-capture");
+    if (!ticketElement || !ticket) return;
+    const canvas = await html2canvas(ticketElement, { scale: 3, backgroundColor: "#0a0914", useCORS: true });
+    const imgData = canvas.toDataURL("image/png");
+    const pdf = new jsPDF({
+      orientation: "portrait",
+      unit: "px",
+      format: [canvas.width / 3, canvas.height / 3]
+    });
+    pdf.addImage(imgData, "PNG", 0, 0, canvas.width / 3, canvas.height / 3);
+    pdf.save(`Ticket_${ticket.evenement.nom.replace(/\s+/g, '_')}_${ticket.prenom_acheteur}.pdf`);
+  };
+
   const formRef = useRef<HTMLFormElement>(null);
   const fillPercent = event ? Math.round((event.tickets_sold / event.jauge_max) * 100) : 0;
 
@@ -355,16 +382,23 @@ export default function PublicVibePage() {
         {!ticket ? (
           <>
             {/* Header Event Poster Hero section */}
-            <div className="relative w-full aspect-[4/3] bg-black overflow-hidden stagger-item">
+            <div className="relative w-full aspect-[4/3] bg-[#080711] overflow-hidden stagger-item">
               {event.url_affiche ? (
-                <img src={event.url_affiche} alt="Poster" className="w-full h-full object-cover" />
+                <div 
+                  className="w-full h-full" 
+                  style={{
+                    backgroundImage: `url(${event.url_affiche})`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                    maskImage: 'linear-gradient(to bottom, rgba(0,0,0,1) 40%, rgba(0,0,0,0) 100%)',
+                    WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,1) 40%, rgba(0,0,0,0) 100%)'
+                  }}
+                />
               ) : (
                 <div className="w-full h-full bg-gradient-to-br from-[#121124] to-[#080711] flex items-center justify-center">
                   <Flame className="h-12 w-12 text-[#84CC16]/40" />
                 </div>
               )}
-              {/* Fade Overlay */}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#080711] via-[#080711]/60 to-transparent" />
             </div>
 
             {/* Event Meta Glassmorphic overlay card */}
@@ -515,9 +549,15 @@ export default function PublicVibePage() {
             </div>
 
             {/* The Ticket card */}
-            <div className="relative border border-white/10 rounded-2xl bg-black/40 overflow-hidden flex flex-col shadow-2xl">
+            <div id="ticket-capture" className="relative border border-white/10 rounded-2xl bg-[#0a0914] overflow-hidden flex flex-col shadow-2xl">
+              {event.url_affiche && (
+                <div className="w-full h-32 relative">
+                  <img src={event.url_affiche} alt="Flyer" className="w-full h-full object-cover" crossOrigin="anonymous" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0a0914] to-transparent" />
+                </div>
+              )}
               {/* Glow indicator at side */}
-              <div className="absolute top-0 bottom-0 left-0 w-1.5 bg-[#84CC16]" />
+              <div className="absolute top-0 bottom-0 left-0 w-1.5 bg-[#84CC16] z-10" />
 
               <div className="p-5 space-y-4">
                 {/* Vibe Name & logo */}
@@ -574,23 +614,25 @@ export default function PublicVibePage() {
 
               {/* QR Code Container */}
               <div className="p-5 bg-white/5 flex flex-col justify-center items-center">
-                {ticket.qr_code ? (
-                  <div className="bg-white p-2 rounded-xl border border-white/10 shadow-lg">
-                    <img src={ticket.qr_code} alt="QR Code Ticket" className="w-32 h-32 object-contain" />
-                  </div>
-                ) : (
-                  <p className="text-xs text-gray-400 italic">Génération du QR Code...</p>
-                )}
+                <div className="bg-white p-2 rounded-xl border border-white/10 shadow-lg">
+                  <QRCodeSVG value={ticket.reference} size={128} bgColor="#ffffff" fgColor="#000000" level="H" />
+                </div>
                 <span className="text-[9px] text-gray-500 font-mono tracking-widest mt-2">{ticket.reference}</span>
               </div>
             </div>
 
-            <div className="pt-6">
+            <div className="pt-6 space-y-3">
               <button 
-                onClick={() => window.print()}
-                className="w-full bg-white text-black hover:bg-gray-200 font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 border-0 text-sm"
+                onClick={downloadImage}
+                className="w-full bg-[#84CC16] text-black hover:bg-[#a3e635] font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 border-0 text-sm shadow-[0_0_15px_rgba(132,204,22,0.3)]"
               >
-                <Download className="h-5 w-5" /> Enregistrer le Ticket
+                <Download className="h-5 w-5" /> Enregistrer l'image (Galerie)
+              </button>
+              <button 
+                onClick={downloadPDF}
+                className="w-full bg-white/10 text-white hover:bg-white/20 font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 border-0 text-sm"
+              >
+                <Download className="h-5 w-5" /> Télécharger le ticket (PDF)
               </button>
             </div>
           </div>
