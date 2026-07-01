@@ -89,7 +89,7 @@ export default function Home() {
     if (sessions.length > 1) setSessions(sessions.filter((_, i) => i !== idx));
   };
 
-  const [categories, setCategories] = useState([{ nom: "Standard", prix: "5000", quantite_max: "100" }]);
+  const [categories, setCategories] = useState([{ nom: "", prix: "5000", quantite_max: "100" }]);
 
   const addCategory = () => setCategories([...categories, { nom: "", prix: "", quantite_max: "" }]);
   const updateCategory = (idx: number, field: string, val: string) => {
@@ -748,7 +748,7 @@ export default function Home() {
         </div>
       )}
 
-      <main className="max-w-md mx-auto min-h-screen relative shadow-2xl overflow-hidden bg-[#080711] border-x border-white/5 flex flex-col justify-between p-4 md:p-6" ref={containerRef}>
+      <main className="max-w-md mx-auto min-h-screen relative shadow-2xl overflow-y-auto bg-[#080711] border-x border-white/5 flex flex-col justify-between p-4 md:p-6" ref={containerRef}>
         {/* Glow backgrounds */}
         <div className="absolute top-[-10%] left-[-10%] w-[45%] h-[45%] bg-[#84CC16]/5 rounded-full blur-[140px] pointer-events-none" />
         <div className="absolute bottom-[-10%] right-[-10%] w-[35%] h-[35%] bg-[#F43F5E]/5 rounded-full blur-[120px] pointer-events-none" />
@@ -1045,7 +1045,8 @@ export default function Home() {
                             required 
                             value={cat.nom}
                             onChange={e => updateCategory(idx, 'nom', e.target.value)}
-                            className="w-full bg-transparent border-b border-white/20 py-2 text-white mb-3 text-xs"
+                            placeholder="STANDARD"
+                            className="w-full bg-transparent border-b border-white/20 py-2 text-white mb-3 text-xs placeholder-white/30 uppercase"
                           />
                           <div className="flex gap-2">
                             <div className="flex-1">
@@ -1455,15 +1456,6 @@ export default function Home() {
               >
                 <MessageCircle className="h-4 w-4" /> Envoyer sur WhatsApp
               </a>
-              
-              <a 
-                href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`Viens à ${recapData?.nom || 'mon événement'} ! Prends ton ticket ici:`)}&url=${encodeURIComponent(links?.public || "")}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full bg-[#1DA1F2] hover:bg-[#1a91da] text-white font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 text-xs"
-              >
-                <Twitter className="h-4 w-4" /> Partager sur Twitter
-              </a>
 
               <a 
                 href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(links?.public || "")}`}
@@ -1473,13 +1465,27 @@ export default function Home() {
               >
                 <Facebook className="h-4 w-4" /> Partager sur Facebook
               </a>
-            </div>
+              
+              <a 
+                href={`instagram://`}
+                className="w-full bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-500 hover:opacity-90 text-white font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 text-xs"
+              >
+                Ouvrir Instagram
+              </a>
 
-            <div className="pt-4 border-t border-white/10 space-y-2">
-              <div className="bg-black/40 p-3 rounded-xl border border-white/5">
-                <p className="text-[10px] text-gray-500 uppercase font-bold mb-1">Lien direct</p>
-                <p className="text-xs font-mono text-gray-300 truncate">{links?.public}</p>
-              </div>
+              <a 
+                href={`snapchat://`}
+                className="w-full bg-[#FFFC00] hover:bg-[#e6e300] text-black font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 text-xs"
+              >
+                Ouvrir Snapchat
+              </a>
+
+              <button
+                onClick={() => copyToClipboard(links?.public || "", "public")}
+                className="w-full bg-white/10 hover:bg-white/20 text-white font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 text-xs mt-2"
+              >
+                <Copy className="h-4 w-4" /> {copied === "public" ? "Copié !" : "Copier le lien"}
+              </button>
             </div>
 
             <button 

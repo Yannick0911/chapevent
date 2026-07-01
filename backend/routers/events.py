@@ -205,9 +205,22 @@ def buy_ticket(token_public: str, request: schemas.TicketBuyRequest, db: Session
     db.commit()
 
     # Return simulated checkout URL
+    tickets_crees = db.query(models.Ticket).filter(models.Ticket.reference.startswith(ref)).all()
+    tickets_list = []
+    for t in tickets_crees:
+        tickets_list.append({
+            "id": t.id,
+            "reference": t.reference,
+            "nom_acheteur": t.nom_acheteur,
+            "prenom_acheteur": t.prenom_acheteur,
+            "categorie": {"nom": t.categorie.nom, "prix": t.categorie.prix} if t.categorie else {"nom": "STANDARD", "prix": 0}
+        })
+
+    # Return simulated checkout URL along with all tickets
     return {
         "reference": ref,
-        "payment_url": f"http://localhost:3000/pay-simulate?reference={ref}&token={token_public}"
+        "payment_url": f"http://localhost:3000/pay-simulate?reference={ref}&token={token_public}",
+        "tickets": tickets_list
     }
 
 
@@ -269,6 +282,49 @@ async def webhook_cinetpay(request: Request, db: Session = Depends(get_db)):
         db.commit()
 
     return {"status": "success", "message": f"{len(tickets)} tickets générés"}
+
+
+@router.get("/tickets/{reference}")
+def get_tickets(reference: str, response: Response, db: Session = Depends(get_db)):
+    """
+    Récupère tous les tickets générés pour une référence donnée après achat.
+    """
+    tickets = db.query(models.Ticket).filter(models.Ticket.reference.startswith(reference)).all()
+    if not tickets:
+        raise HTTPException(status_code=404, detail="Tickets introuvables")
+
+    response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+
+    evenement = db.query(models.Evenement).filter(models.Evenement.id == tickets[0].evenement_id).first()
+    if not evenement:
+        raise HTTPException(status_code=404, detail="Événement introuvable")
+
+    tickets_list = []
+    for ticket in tickets:
+        tickets_list.append({
+            "id": ticket.id,
+            "reference": ticket.reference,
+            "nom_acheteur": ticket.nom_acheteur,
+            "prenom_acheteur": ticket.prenom_acheteur,
+            "statut": ticket.statut,
+            "qr_code": ticket.qr_code,
+            "categorie": {"nom": ticket.categorie.nom, "prix": ticket.categorie.prix} if ticket.categorie else {"nom": "STANDARD", "prix": 0}
+        })
+
+    return {
+        "evenement": {
+            "nom": evenement.nom,
+            "lieu": evenement.lieu,
+            "sessions": [
+                {
+                    "date_session": s.date_session,
+                    "heure_debut": s.heure_debut,
+                    "heure_fin": s.heure_fin
+                } for s in evenement.sessions
+            ]
+        },
+        "tickets": tickets_list
+    }
 
 
 @router.get("/ticket/{reference}")

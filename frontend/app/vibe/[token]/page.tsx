@@ -119,7 +119,7 @@ export default function PublicVibePage() {
   const [simulating, setSimulating] = useState(false);
 
   // Success ticket receipt state
-  const [ticket, setTicket] = useState<TicketDetails | null>(null);
+  const [tickets, setTickets] = useState<TicketDetails[] | null>(null);
 
   const getApiUrl = () => {
     if (typeof window === "undefined") {
@@ -354,11 +354,11 @@ export default function PublicVibePage() {
       if (!res.ok) throw new Error("Échec de la validation CinetPay");
 
       // Fetch Paid Ticket Info
-      const tRes = await fetch(`${API_URL}/events/ticket/${currentReference}`);
-      if (!tRes.ok) throw new Error("Impossible de récupérer les détails du ticket");
+      const tRes = await fetch(`${API_URL}/events/tickets/${currentReference}`);
+      if (!tRes.ok) throw new Error("Impossible de récupérer les détails des tickets");
 
       const tData = await tRes.json();
-      setTicket(tData);
+      setTickets(tData.tickets);
       setShowPaymentSim(false);
       
       // Animate digital ticket receipt entrance
@@ -447,7 +447,7 @@ export default function PublicVibePage() {
   }
 
   return (
-    <div className="max-w-md mx-auto min-h-screen relative shadow-2xl overflow-hidden bg-[#080711] border-x border-white/5 text-white flex flex-col justify-between" ref={containerRef}>
+    <div className="max-w-md mx-auto min-h-screen relative shadow-2xl overflow-y-auto bg-[#080711] border-x border-white/5 text-white flex flex-col justify-between" ref={containerRef}>
       {/* Background glow glows */}
       <div className="absolute top-[-10%] left-[-10%] w-[45%] h-[45%] bg-[#84CC16]/5 rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[35%] h-[35%] bg-[#F43F5E]/5 rounded-full blur-[120px] pointer-events-none" />
@@ -675,20 +675,23 @@ export default function PublicVibePage() {
                 {event?.public_guests && event.public_guests.length > 0 && (
                   <div className="pt-4 border-t border-white/5 mt-4">
                     <span className="text-[9px] text-gray-500 uppercase tracking-widest font-bold block mb-3 flex items-center gap-1">
-                      <Flame className="h-3 w-3 text-[#84CC16]" /> Déjà dans la vibe ({event.public_guests.length})
+                      <Flame className="h-3 w-3 text-[#84CC16]" /> Déjà dans la vibe
                     </span>
-                    <div className="flex flex-wrap gap-2">
-                      {event.public_guests.map((guest, idx) => (
-                        <div key={idx} className="flex items-center gap-1.5 bg-black/40 border border-white/10 rounded-full py-1 px-2.5">
+                    <div className="flex overflow-x-auto gap-4 whitespace-nowrap no-scrollbar pb-2">
+                      {event.public_guests
+                        .filter((guest, index, self) => 
+                          index === self.findIndex((t) => (
+                            t.prenom === guest.prenom && t.nom_initial === guest.nom_initial
+                          ))
+                        )
+                        .map((guest, idx) => (
+                        <div key={idx} className="flex items-center gap-1.5 bg-black/40 border border-white/10 rounded-full py-1.5 px-3 shrink-0">
                           {guest.plateforme_reseau === "snapchat" ? (
-                            <Ghost className="h-3 w-3 text-yellow-400" />
+                            <Ghost className="h-3.5 w-3.5 text-yellow-400" />
                           ) : (
-                            <Instagram className="h-3 w-3 text-pink-500" />
+                            <Instagram className="h-3.5 w-3.5 text-pink-500" />
                           )}
                           <span className="text-[10px] text-gray-300 font-medium">{guest.prenom} {guest.nom_initial}</span>
-                          {guest.reseau_social && (
-                            <span className="text-[9px] text-gray-500 italic">{guest.reseau_social}</span>
-                          )}
                         </div>
                       ))}
                     </div>
@@ -723,76 +726,80 @@ export default function PublicVibePage() {
               <p className="text-gray-400 text-xs">Présente ce billet numérique ou enregistre le QR code pour entrer.</p>
             </div>
 
-            {/* The Ticket card */}
-            <div id="ticket-capture" className="relative border border-white/10 rounded-2xl bg-[#0a0914] overflow-hidden flex flex-col shadow-2xl">
-              {/* Glow indicator at side */}
-              <div className="absolute top-0 bottom-0 left-0 w-1.5 bg-[#84CC16] z-10" />
+            {/* The Ticket cards */}
+            <div className="flex flex-col gap-6 w-full max-w-sm mx-auto">
+              {tickets?.map((t, idx) => (
+                <div key={idx} id={`ticket-capture-${idx}`} className="relative border border-white/10 rounded-2xl bg-[#0a0914] overflow-hidden flex flex-col shadow-2xl">
+                  {/* Glow indicator at side */}
+                  <div className="absolute top-0 bottom-0 left-0 w-1.5 bg-[#84CC16] z-10" />
 
-              <div className="p-5 space-y-4">
-                {/* Header with Flyer and Event Name */}
-                <div className="border-b border-white/5 pb-3 flex items-center gap-4">
-                  {posterUrl ? (
-                    <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-white/10 shadow-lg">
-                      <img src={posterUrl} alt="Flyer" className="w-full h-full object-cover" crossOrigin="anonymous" />
+                  <div className="p-5 space-y-4">
+                    {/* Header with Flyer and Event Name */}
+                    <div className="border-b border-white/5 pb-3 flex items-center gap-4">
+                      {posterUrl ? (
+                        <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-white/10 shadow-lg">
+                          <img src={posterUrl} alt="Flyer" className="w-full h-full object-cover" crossOrigin="anonymous" />
+                        </div>
+                      ) : (
+                        <div className="w-16 h-16 rounded-xl bg-white/5 flex items-center justify-center shrink-0 border border-white/10 shadow-lg">
+                          <Flame className="h-8 w-8 text-[#84CC16]" />
+                        </div>
+                      )}
+                      <div className="flex-1">
+                        <span className="text-[9px] text-[#84CC16] uppercase tracking-widest block font-bold mb-1">Billet Officiel</span>
+                        <h3 className="text-xl font-display font-extrabold text-white tracking-tight uppercase break-words leading-tight">{event?.nom}</h3>
+                      </div>
                     </div>
-                  ) : (
-                    <div className="w-16 h-16 rounded-xl bg-white/5 flex items-center justify-center shrink-0 border border-white/10 shadow-lg">
-                      <Flame className="h-8 w-8 text-[#84CC16]" />
+
+                    {/* Date & Time (Sessions) */}
+                    <div className="space-y-1.5 text-xs">
+                      <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Calendar className="h-2.5 w-2.5 text-[#84CC16]" /> Sessions</span>
+                      {event?.sessions?.map((session, sidx) => (
+                        <div key={sidx} className="flex items-center justify-between text-white font-medium bg-white/5 px-2 py-1.5 rounded-lg">
+                          <span>{new Date(session.date_session).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+                          <span className="flex items-center gap-1 text-[10px] text-gray-400">
+                            <Clock className="h-2.5 w-2.5 text-[#06B6D4]" /> {session.heure_debut.slice(0, 5)} - {session.heure_fin.slice(0, 5)}
+                          </span>
+                        </div>
+                      ))}
                     </div>
-                  )}
-                  <div className="flex-1">
-                    <span className="text-[9px] text-[#84CC16] uppercase tracking-widest block font-bold mb-1">Billet Officiel</span>
-                    <h3 className="text-xl font-display font-extrabold text-white tracking-tight uppercase break-words leading-tight">{ticket?.evenement?.nom}</h3>
+
+                    {/* Lieu */}
+                    <div className="text-xs">
+                      <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><MapPin className="h-2.5 w-2.5 text-[#84CC16]" /> Lieu</span>
+                      <p className="text-white font-medium whitespace-normal break-words mt-0.5">{event?.lieu}</p>
+                    </div>
+
+                    {/* Buyer info */}
+                    <div className="grid grid-cols-2 gap-2 text-xs border-t border-white/5 pt-3">
+                      <div>
+                        <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><User className="h-2.5 w-2.5 text-[#84CC16]" /> Invité</span>
+                        <p className="text-white font-bold mt-0.5">{t.prenom_acheteur} {t.nom_acheteur}</p>
+                      </div>
+                      <div>
+                        <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Tag className="h-2.5 w-2.5 text-[#84CC16]" /> Catégorie</span>
+                        <p className="text-[#84CC16] font-bold mt-0.5">
+                          {t.categorie?.prix === 0 ? "INVITATION" : t.categorie?.nom?.toUpperCase() || "STANDARD"}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Ticket Tear-off dashed divider */}
+                  <div className="relative border-t border-dashed border-white/20 my-1 mx-2 flex justify-between items-center">
+                    <div className="absolute -left-4 w-4 h-4 bg-[#080711] border border-white/5 rounded-full z-10" />
+                    <div className="absolute -right-4 w-4 h-4 bg-[#080711] border border-white/5 rounded-full z-10" />
+                  </div>
+
+                  {/* QR Code Container */}
+                  <div className="p-5 bg-white/5 flex flex-col justify-center items-center">
+                    <div className="bg-white p-2 rounded-xl border border-white/10 shadow-lg">
+                      <QRCodeSVG value={t.reference || ""} size={128} bgColor="#ffffff" fgColor="#000000" level="H" />
+                    </div>
+                    <span className="text-[9px] text-gray-500 font-mono tracking-widest mt-2">{t.reference}</span>
                   </div>
                 </div>
-
-                {/* Date & Time (Sessions) */}
-                <div className="space-y-1.5 text-xs">
-                  <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Calendar className="h-2.5 w-2.5 text-[#84CC16]" /> Sessions</span>
-                  {ticket?.evenement?.sessions?.map((session, idx) => (
-                    <div key={idx} className="flex items-center justify-between text-white font-medium bg-white/5 px-2 py-1.5 rounded-lg">
-                      <span>{new Date(session.date_session).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-                      <span className="flex items-center gap-1 text-[10px] text-gray-400">
-                        <Clock className="h-2.5 w-2.5 text-[#06B6D4]" /> {session.heure_debut.slice(0, 5)} - {session.heure_fin.slice(0, 5)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Lieu */}
-                <div className="text-xs">
-                  <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><MapPin className="h-2.5 w-2.5 text-[#84CC16]" /> Lieu</span>
-                  <p className="text-white font-medium whitespace-normal break-words mt-0.5">{ticket?.evenement?.lieu}</p>
-                </div>
-
-                {/* Buyer info */}
-                <div className="grid grid-cols-2 gap-2 text-xs border-t border-white/5 pt-3">
-                  <div>
-                    <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><User className="h-2.5 w-2.5 text-[#84CC16]" /> Invité</span>
-                    <p className="text-white font-bold mt-0.5">{ticket?.prenom_acheteur} {ticket?.nom_acheteur}</p>
-                  </div>
-                  <div>
-                    <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Tag className="h-2.5 w-2.5 text-[#84CC16]" /> Catégorie</span>
-                    <p className="text-[#84CC16] font-bold mt-0.5">
-                      {ticket?.categorie?.prix === 0 ? "INVITATION" : ticket?.categorie?.nom?.toUpperCase() || "STANDARD"}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Ticket Tear-off dashed divider */}
-              <div className="relative border-t border-dashed border-white/20 my-1 mx-2 flex justify-between items-center">
-                <div className="absolute -left-4 w-4 h-4 bg-[#080711] border border-white/5 rounded-full z-10" />
-                <div className="absolute -right-4 w-4 h-4 bg-[#080711] border border-white/5 rounded-full z-10" />
-              </div>
-
-              {/* QR Code Container */}
-              <div className="p-5 bg-white/5 flex flex-col justify-center items-center">
-                <div className="bg-white p-2 rounded-xl border border-white/10 shadow-lg">
-                  <QRCodeSVG value={ticket?.reference || ""} size={128} bgColor="#ffffff" fgColor="#000000" level="H" />
-                </div>
-                <span className="text-[9px] text-gray-500 font-mono tracking-widest mt-2">{ticket?.reference}</span>
-              </div>
+              ))}
             </div>
 
             <div className="pt-6 space-y-3">

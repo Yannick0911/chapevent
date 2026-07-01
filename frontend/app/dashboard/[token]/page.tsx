@@ -22,9 +22,8 @@ import {
   Share2,
   Instagram,
   Ghost,
-  MessageCircle,
-  Facebook,
-  Twitter
+  Copy,
+  CheckCircle2
 } from "lucide-react";
 
 interface CategorieBillet {
@@ -104,6 +103,13 @@ export default function OrganizerDashboard() {
   
   // Share modal state
   const [showShareModal, setShowShareModal] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
+
+  const copyToClipboard = (text: string, type: string) => {
+    navigator.clipboard.writeText(text);
+    setCopied(type);
+    setTimeout(() => setCopied(null), 2000);
+  };
 
   const getApiUrl = () => {
     if (typeof window === "undefined") {
@@ -272,7 +278,7 @@ export default function OrganizerDashboard() {
 
   return (
     <div 
-      className="max-w-md mx-auto min-h-screen relative overflow-hidden bg-[#050505] border-x border-white/10 text-white flex flex-col justify-between"
+      className="max-w-md mx-auto min-h-screen relative overflow-y-auto bg-[#050505] border-x border-white/10 text-white flex flex-col justify-between"
       ref={containerRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
@@ -618,38 +624,26 @@ export default function OrganizerDashboard() {
               <Share2 className="h-5 w-5 text-[#84CC16]" /> Partager l'événement
             </h3>
             
-            <div className="space-y-3">
-              <a 
-                href={`whatsapp://send?text=${encodeURIComponent(`Viens à ${event.nom} ! Prends ton ticket ici: ${typeof window !== 'undefined' ? window.location.origin : ''}/vibe/${event.token_public}`)}`}
-                className="w-full bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 text-xs"
-              >
-                <MessageCircle className="h-4 w-4" /> Envoyer sur WhatsApp
-              </a>
-              
-              <a 
-                href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`Viens à ${event.nom} ! Prends ton ticket ici:`)}&url=${encodeURIComponent(`${typeof window !== 'undefined' ? window.location.origin : ''}/vibe/${event.token_public}`)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full bg-[#1DA1F2] hover:bg-[#1a91da] text-white font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 text-xs"
-              >
-                <Twitter className="h-4 w-4" /> Partager sur Twitter
-              </a>
-
-              <a 
-                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`${typeof window !== 'undefined' ? window.location.origin : ''}/vibe/${event.token_public}`)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full bg-[#1877F2] hover:bg-[#166fe5] text-white font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 text-xs"
-              >
-                <Facebook className="h-4 w-4" /> Partager sur Facebook
-              </a>
-            </div>
-
-            <div className="pt-4 border-t border-white/10 space-y-2">
-              <div className="bg-black/40 p-3 rounded-xl border border-white/5">
-                <p className="text-[10px] text-gray-500 uppercase font-bold mb-1">Lien direct</p>
-                <p className="text-xs font-mono text-gray-300 truncate">{`${typeof window !== 'undefined' ? window.location.origin : ''}/vibe/${event.token_public}`}</p>
-              </div>
+            <div className="space-y-4 text-left">
+              {[
+                { label: "Lien Public (Billetterie)", value: `${typeof window !== 'undefined' ? window.location.origin : ''}/vibe/${event.token_public}`, type: "public", color: "text-[#84CC16]" },
+                { label: "Lien Admin (Dashboard)", value: `${typeof window !== 'undefined' ? window.location.origin : ''}/admin/${event.token_admin}`, type: "admin", color: "text-white" },
+                { label: "Lien Portier (Scanner)", value: `${typeof window !== 'undefined' ? window.location.origin : ''}/scan/${event.token_portier}`, type: "portier", color: "text-[#F43F5E]" }
+              ].map((link, i) => (
+                <div key={i} className="bg-black/60 p-4 rounded-xl border border-white/5 flex items-center justify-between group hover:border-[#84CC16]/30 transition-colors">
+                  <div className="overflow-hidden pr-4">
+                    <p className={`text-[10px] font-bold uppercase tracking-wider mb-1 ${link.color}`}>{link.label}</p>
+                    <p className="text-gray-300 font-mono text-xs truncate">{link.value}</p>
+                  </div>
+                  <button 
+                    onClick={() => copyToClipboard(link.value || "", link.type)}
+                    className="p-3 bg-white/5 rounded-lg hover:bg-white/10 transition-colors shrink-0 border-0"
+                    title="Copier le lien"
+                  >
+                    {copied === link.type ? <CheckCircle2 className="h-4 w-4 text-[#84CC16]" /> : <Copy className="h-4 w-4 text-white" />}
+                  </button>
+                </div>
+              ))}
             </div>
 
             <button 
