@@ -60,6 +60,12 @@ interface AdminEventDetails {
   guests: Guest[];
 }
 
+/**
+ * Composant `OrganizerDashboard` : Tableau de bord de l'organisateur.
+ * Accessible via un token admin secret.
+ * Permet de suivre les revenus, la jauge, la liste des invités en temps réel,
+ * et d'uploader sa pièce d'identité (KYC) pour débloquer les virements Wave.
+ */
 export default function OrganizerDashboard() {
   const params = useParams();
   const router = useRouter();
@@ -72,10 +78,12 @@ export default function OrganizerDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Mouse coordinate state for 3D card tilt
+  const [error, setError] = useState<string | null>(null);
+
+  // --- États pour l'effet 3D (Tilt) des cartes de statistiques ---
   const [coords, setCoords] = useState({ x: 0, y: 0 });
 
-  // KYC file state
+  // --- États pour l'upload de la pièce d'identité (KYC) ---
   const [kycFile, setKycFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadSuccess, setUploadSuccess] = useState(false);
@@ -95,6 +103,9 @@ export default function OrganizerDashboard() {
 
   const API_URL = getApiUrl();
 
+  /**
+   * Récupère les données de l'événement depuis le backend FastAPI en utilisant le token admin.
+   */
   const fetchEventData = async () => {
     try {
       const res = await fetch(`${API_URL}/events/admin/${token}`);
@@ -114,7 +125,10 @@ export default function OrganizerDashboard() {
     fetchEventData();
   }, [token]);
 
-  // Red neon heartbeat overlay glow animation using GSAP if KYC is locked
+  /**
+   * Animation GSAP de l'overlay rouge clignotant.
+   * Cet effet se déclenche visuellement si l'organisateur a des fonds mais n'a pas validé son KYC.
+   */
   useEffect(() => {
     if (event && event.solde_virtuel > 0 && !event.is_kyc_verified) {
       gsap.fromTo(
@@ -125,7 +139,9 @@ export default function OrganizerDashboard() {
     }
   }, [event]);
 
-  // Entrance typography animations
+  /**
+   * Animations d'entrée (stagger) et effet de pulsation sur le titre.
+   */
   useEffect(() => {
     if (event && containerRef.current) {
       const q = gsap.utils.selector(containerRef);
@@ -171,6 +187,10 @@ export default function OrganizerDashboard() {
     }
   };
 
+  /**
+   * Envoi du fichier KYC au backend pour débloquer les paiements.
+   * Utilise FormData car on envoie un fichier binaire (UploadFile dans FastAPI).
+   */
   const handleKycUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!kycFile) return;
@@ -192,6 +212,7 @@ export default function OrganizerDashboard() {
 
       setUploadSuccess(true);
       setKycFile(null);
+      // On rafraîchit les données pour enlever le blocage visuel
       await fetchEventData();
     } catch (err: any) {
       alert(err.message);

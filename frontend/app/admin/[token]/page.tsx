@@ -4,6 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { Users, Ticket, DollarSign, Check, X, Music, UserCheck, Search, Bell } from "lucide-react";
 
+/**
+ * Composant `AdminDashboard` : Ancienne version (Mock) du Dashboard.
+ * À titre indicatif ou pour des tests UI déconnectés du backend.
+ * (La vraie version se trouve dans /dashboard/[token]/page.tsx).
+ */
 export default function AdminDashboard({ params }: { params: { token: string } }) {
   const { token } = params;
   const gaugeRef = useRef<HTMLDivElement>(null);

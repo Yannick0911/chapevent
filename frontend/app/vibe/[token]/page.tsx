@@ -67,6 +67,12 @@ interface TicketDetails {
   };
 }
 
+/**
+ * Composant `PublicVibePage` : Interface d'achat de billets pour les participants.
+ * Accessible via un token public.
+ * Affiche les détails de l'événement, gère la sélection des catégories,
+ * simule le processus de paiement (CinetPay) et génère le billet numérique avec QR Code.
+ */
 export default function PublicVibePage() {
   const params = useParams();
   const router = useRouter();
@@ -119,7 +125,10 @@ export default function PublicVibePage() {
     setPhoneVal(parts.join(" "));
   };
 
-  // Fetch Event details
+  /**
+   * Récupère les données publiques de l'événement au chargement.
+   * Si le token est invalide, affiche une page d'erreur "Guichet Fermé".
+   */
   useEffect(() => {
     async function fetchEvent() {
       try {
@@ -138,7 +147,10 @@ export default function PublicVibePage() {
     fetchEvent();
   }, [token, API_URL]);
 
-  // Entrance and FOMO animations
+  /**
+   * Animations GSAP d'entrée et effets "FOMO" (Fear Of Missing Out)
+   * comme le clignotement de la jauge et la pulsation du prix.
+   */
   useEffect(() => {
     if (event && containerRef.current) {
       const q = gsap.utils.selector(containerRef);
@@ -221,6 +233,11 @@ export default function PublicVibePage() {
     });
   };
 
+  /**
+   * Gère la validation du formulaire d'achat et initie la transaction.
+   * Vérifie le format du numéro de téléphone ivoirien, appelle l'API pour créer
+   * les tickets avec un statut 'pending', puis affiche la modale de paiement.
+   */
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     const digitsOnly = phoneVal.replace(/\s/g, "");
@@ -274,6 +291,11 @@ export default function PublicVibePage() {
     }
   };
 
+  /**
+   * Simule la réussite du paiement via CinetPay en appelant directement le webhook du backend.
+   * En production, c'est CinetPay qui enverrait cette requête S2S (Server-to-Server).
+   * La signature HMAC est générée ici pour simuler la sécurité du webhook.
+   */
   const simulatePaymentSuccess = async () => {
     if (!currentReference) return;
     setSimulating(true);

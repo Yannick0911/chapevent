@@ -1,9 +1,18 @@
+"""
+Définition des modèles de la base de données SQLAlchemy.
+Chaque classe représente une table dans la base de données PostgreSQL.
+"""
 import uuid
 from sqlalchemy import Column, Integer, String, Date, Time, Text, ForeignKey, JSON, Boolean, Float
 from sqlalchemy.orm import relationship
 from database import Base
 
 class Evenement(Base):
+    """
+    Modèle central représentant un événement (ex: soirée, concert).
+    Contient les informations générales (nom, lieu) ainsi que le solde virtuel
+    généré par les ventes de tickets.
+    """
     __tablename__ = "evenements"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -23,6 +32,10 @@ class Evenement(Base):
     avis = relationship("Avis", back_populates="evenement", cascade="all, delete-orphan")
 
 class SessionEvent(Base):
+    """
+    Modèle représentant une session spécifique d'un événement (date et heures).
+    Un événement peut avoir plusieurs sessions (ex: festival sur 3 jours).
+    """
     __tablename__ = "sessions_evenement"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -34,6 +47,10 @@ class SessionEvent(Base):
     evenement = relationship("Evenement", back_populates="sessions")
 
 class CategorieBillet(Base):
+    """
+    Modèle définissant les différents types de billets disponibles pour un événement
+    (ex: Standard, VIP, Early Bird) avec leur prix et la jauge maximale.
+    """
     __tablename__ = "categories_billets"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -46,6 +63,10 @@ class CategorieBillet(Base):
     tickets = relationship("Ticket", back_populates="categorie")
 
 class LienAcces(Base):
+    """
+    Modèle stockant les tokens (liens uniques) générés à la création de l'événement.
+    Sert au routage sécurisé vers la vue publique, le dashboard admin et le scanner portier.
+    """
     __tablename__ = "liens_acces"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -57,6 +78,11 @@ class LienAcces(Base):
     evenement = relationship("Evenement", back_populates="liens_acces")
 
 class Ticket(Base):
+    """
+    Modèle représentant un billet acheté par un utilisateur.
+    Stocke les données de l'acheteur, le statut du billet (ex: paid, scanned)
+    ainsi que la référence unique et le code QR généré.
+    """
     __tablename__ = "tickets"
 
     id = Column(String, primary_key=True, index=True, default=lambda: str(uuid.uuid4()))
@@ -76,6 +102,10 @@ class Ticket(Base):
     categorie = relationship("CategorieBillet", back_populates="tickets")
 
 class Avis(Base):
+    """
+    Modèle permettant aux participants de laisser un avis (note et commentaire)
+    sur un événement passé, rattaché au numéro de l'organisateur.
+    """
     __tablename__ = "avis"
 
     id = Column(Integer, primary_key=True, index=True)

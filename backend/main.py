@@ -1,3 +1,8 @@
+"""
+Point d'entrée principal de l'application backend ChapEvent (FastAPI).
+Gère l'initialisation de l'application, la configuration CORS, l'inclusion des routeurs,
+ainsi que les tâches en arrière-plan (ex: Payout automatisé).
+"""
 from fastapi import FastAPI, UploadFile, File, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
@@ -9,8 +14,12 @@ import models
 import os
 import shutil
 
-# Helper to get DB session
+# Helper pour obtenir une session de base de données dans les routes FastAPI
 def get_db():
+    """
+    Fournit une session SQLAlchemy pour chaque requête HTTP.
+    Ferme la session automatiquement une fois la requête terminée.
+    """
     db = SessionLocal()
     try:
         yield db
@@ -18,10 +27,16 @@ def get_db():
         db.close()
 
 
-# Create database tables
+# Création automatique des tables dans la base de données au démarrage (si elles n'existent pas)
 models.Base.metadata.create_all(bind=engine)
 
 def payout_job():
+    """
+    Tâche planifiée exécutée en arrière-plan (cron job).
+    Récupère tous les événements ayant un solde virtuel positif, calcule la commission de la plateforme
+    (5% + 100 FCFA par ticket vendu), et déclenche (simule) le reversement Wave à l'organisateur
+    si son KYC (Know Your Customer) est vérifié.
+    """
     db = SessionLocal()
     try:
         evenements = db.query(models.Evenement).filter(models.Evenement.solde_virtuel > 0).all()
@@ -48,8 +63,12 @@ def payout_job():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """
+    Gestionnaire de cycle de vie de l'application FastAPI.
+    Démarre le scheduler des tâches en arrière-plan au lancement et l'arrête proprement à l'extinction.
+    """
     scheduler = BackgroundScheduler()
-    # Runs every 12 hours
+    # Le job de payout s'exécute toutes les 12 heures
     scheduler.add_job(payout_job, 'cron', hour='*/12', minute=0)
     scheduler.start()
     yield
@@ -57,7 +76,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="ChapEvent API", lifespan=lifespan)
 
-
+# Configuration CORS pour autoriser le frontend (Next.js) à communiquer avec l'API
 origins = [
     "http://localhost:3000",
 ]
@@ -66,19 +85,26 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["*"], # Autorise tous les verbes HTTP (GET, POST, PUT, DELETE, etc.)
+    allow_headers=["*"], # Autorise tous les headers
 )
 
+# Inclusion des routes spécifiques aux événements
 app.include_router(events.router)
 
 @app.get("/health")
 def health_check():
+    """Route de vérification de l'état de santé du serveur."""
     return {"status": "ok"}
 
 
 @app.post("/api/organizer/{token}/kyc")
 async def upload_kyc(token: str, file: UploadFile = File(...), db: Session = Depends(get_db)):
+    """
+    Permet à un organisateur d'uploader son document d'identité (KYC)
+    en utilisant son token d'administration. Valide le fichier et met à jour
+    le statut `is_kyc_verified` de l'événement.
+    """
     lien = db.query(models.LienAcces).filter(models.LienAcces.token_admin == token).first()
     if not lien:
         raise HTTPException(status_code=404, detail="Événement introuvable")

@@ -9,6 +9,12 @@ from database import SessionLocal
 import models
 import schemas
 
+"""
+Routeur FastAPI pour la gestion des événements.
+Contient tous les endpoints pour la création, l'achat de tickets, la récupération d'informations
+publiques et administratives, la gestion des webhooks (CinetPay), et le scan de billets.
+"""
+
 router = APIRouter(prefix="/events", tags=["events"])
 
 def get_db():
@@ -20,6 +26,11 @@ def get_db():
 
 @router.post("/", response_model=schemas.EvenementResponse, status_code=status.HTTP_201_CREATED)
 def create_event(evenement: schemas.EvenementCreate, db: Session = Depends(get_db)):
+    """
+    Création d'un nouvel événement.
+    Insère l'événement, ses catégories et ses sessions en base.
+    Génère 3 tokens sécurisés uniques (public, admin, portier) pour l'accès aux différentes interfaces.
+    """
     # Création de l'événement
     event_data = evenement.model_dump(exclude={"categories", "sessions"})
     db_evenement = models.Evenement(**event_data)
@@ -61,6 +72,10 @@ def create_event(evenement: schemas.EvenementCreate, db: Session = Depends(get_d
 
 @router.get("/recover/{telephone}")
 def recover_admin_token(telephone: str, db: Session = Depends(get_db)):
+    """
+    Récupère le token admin d'un événement basé sur le numéro de téléphone de l'organisateur.
+    Pratique si l'organisateur a fermé la page après la création.
+    """
     evenement = db.query(models.Evenement).filter(models.Evenement.telephone_organisateur == telephone).order_by(models.Evenement.id.desc()).first()
     if not evenement:
         raise HTTPException(status_code=404, detail="Aucun événement trouvé pour ce numéro de téléphone")
@@ -74,6 +89,10 @@ def recover_admin_token(telephone: str, db: Session = Depends(get_db)):
 
 @router.get("/public/{token_public}", response_model=schemas.PublicEventDetails)
 def get_public_event(token_public: str, db: Session = Depends(get_db)):
+    """
+    Récupère les détails publics d'un événement pour l'affichage de la page d'achat (Vibe).
+    N'expose aucune donnée sensible ou d'administration.
+    """
     lien = db.query(models.LienAcces).filter(models.LienAcces.token_public == token_public).first()
     if not lien:
         raise HTTPException(status_code=404, detail="Événement introuvable")
@@ -118,6 +137,11 @@ def get_public_event(token_public: str, db: Session = Depends(get_db)):
 
 @router.post("/{token_public}/buy")
 def buy_ticket(token_public: str, request: schemas.TicketBuyRequest, db: Session = Depends(get_db)):
+    """
+    Initie le processus d'achat de billets.
+    Vérifie la jauge, crée les tickets en base avec le statut 'pending', et renvoie
+    l'URL de paiement simulé (qui devrait pointer vers CinetPay en production).
+    """
     lien = db.query(models.LienAcces).filter(models.LienAcces.token_public == token_public).first()
     if not lien:
         raise HTTPException(status_code=404, detail="Événement introuvable")
@@ -162,6 +186,12 @@ def buy_ticket(token_public: str, request: schemas.TicketBuyRequest, db: Session
 
 @router.post("/webhook/cinetpay")
 async def webhook_cinetpay(request: Request, db: Session = Depends(get_db)):
+    """
+    Webhook de notification appelé par CinetPay après un paiement.
+    Vérifie la signature HMAC pour des raisons de sécurité.
+    Si le paiement est confirmé, valide les tickets en base, génère leur QR code
+    et crédite le solde virtuel de l'événement.
+    """
     signature = request.headers.get("x-token")
     if not signature:
         raise HTTPException(status_code=401, detail="Unauthorized")
@@ -216,6 +246,10 @@ async def webhook_cinetpay(request: Request, db: Session = Depends(get_db)):
 
 @router.get("/ticket/{reference}")
 def get_ticket(reference: str, response: Response, db: Session = Depends(get_db)):
+    """
+    Récupère un ticket spécifique par sa référence pour l'afficher à l'utilisateur (après achat).
+    Ajoute des en-têtes HTTP de cache pour optimiser le rendu du QR code.
+    """
     ticket = db.query(models.Ticket).filter(models.Ticket.reference.startswith(reference)).first()
     if not ticket:
         raise HTTPException(status_code=404, detail="Ticket introuvable")
@@ -251,6 +285,11 @@ def get_ticket(reference: str, response: Response, db: Session = Depends(get_db)
 
 @router.get("/admin/{token_admin}")
 def get_admin_event(token_admin: str, db: Session = Depends(get_db)):
+    """
+    Récupère les informations détaillées d'un événement pour l'interface Dashboard.
+    Renvoie les statistiques de vente, les informations financières et la liste complète des invités (guests).
+    Accessible uniquement via le token administrateur.
+    """
     lien = db.query(models.LienAcces).filter(models.LienAcces.token_admin == token_admin).first()
     if not lien:
         raise HTTPException(status_code=404, detail="Lien d'administration introuvable")
@@ -318,6 +357,11 @@ def get_admin_event(token_admin: str, db: Session = Depends(get_db)):
 
 @router.post("/scan/{ticket_uuid}")
 def scan_ticket(ticket_uuid: str, authorization: str = Header(...), db: Session = Depends(get_db)):
+    """
+    Vérifie et consomme un ticket lors de l'accès à l'événement.
+    Le token portier est requis dans les en-têtes d'autorisation (Header).
+    Met à jour le statut du ticket de 'paid' ou 'valide' vers 'scanned' pour éviter la réutilisation.
+    """
     lien = db.query(models.LienAcces).filter(models.LienAcces.token_portier == authorization).first()
     if not lien:
         raise HTTPException(status_code=401, detail="Jeton contrôleur invalide")

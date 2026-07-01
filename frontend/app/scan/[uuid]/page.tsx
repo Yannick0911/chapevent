@@ -5,11 +5,22 @@ import { useParams } from "next/navigation";
 import { Html5QrcodeScanner } from "html5-qrcode";
 import { ShieldCheck, AlertCircle, ScanLine } from "lucide-react";
 
+/**
+ * Composant `ScanPage` : Interface pour le portier/contrôleur.
+ * Accessible via un token spécifique (uuid).
+ * Utilise la librairie `html5-qrcode` pour lire les QR Codes depuis la caméra de l'appareil.
+ * Interroge l'API pour valider ou rejeter l'accès.
+ */
 export default function ScanPage() {
   const params = useParams();
   const uuid = params.uuid as string;
   const [message, setMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
 
+  /**
+   * Initialisation du scanner au montage du composant.
+   * Gère la capture vidéo, le décodage du QR code et l'envoi de la requête POST
+   * pour consommer le ticket sur le backend.
+   */
   useEffect(() => {
     const scanner = new Html5QrcodeScanner(
       "reader",

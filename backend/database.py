@@ -1,3 +1,8 @@
+"""
+Configuration de la connexion à la base de données PostgreSQL via SQLAlchemy.
+Ce module initialise le moteur (engine), configure le gestionnaire de session (SessionLocal)
+et expose la classe `Base` dont hériteront tous les modèles de l'application.
+"""
 import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base

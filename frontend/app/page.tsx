@@ -22,6 +22,12 @@ import {
   Info 
 } from "lucide-react";
 
+/**
+ * Composant principal `Home` : Gère le tunnel de création d'un événement (SaaS).
+ * Implémente un formulaire multi-étapes (5 steps) avec des animations complexes via GSAP.
+ * Gère de multiples états locaux pour la saisie (sessions, tickets, adresse avec auto-complétion Nominatim)
+ * et interagit avec l'API backend pour la persistance et la génération des tokens d'accès.
+ */
 export default function Home() {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -29,22 +35,24 @@ export default function Home() {
   const splashRef = useRef<HTMLDivElement>(null);
   const logoRef = useRef<HTMLDivElement>(null);
 
-  // References to the 5 panels
+  // --- Références pour l'animation GSAP des 5 étapes du formulaire ---
   const panel1Ref = useRef<HTMLDivElement>(null);
   const panel2Ref = useRef<HTMLDivElement>(null);
   const panel3Ref = useRef<HTMLDivElement>(null);
   const panel4Ref = useRef<HTMLDivElement>(null);
   const panel5Ref = useRef<HTMLDivElement>(null);
 
+  // --- États globaux de l'interface ---
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [links, setLinks] = useState<{ public: string; admin: string; portier: string } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   
+  // Gestion du tunnel de création (étapes de 1 à 5)
   const [step, setStep] = useState(1);
   const [showSplash, setShowSplash] = useState(true);
 
-  // Confirmation Modals states
+  // --- États pour les fenêtres modales de confirmation ---
   const [showTimeModal, setShowTimeModal] = useState(false);
   const [showPriceModal, setShowPriceModal] = useState(false);
   const [showPhoneModal, setShowPhoneModal] = useState(false);
@@ -195,6 +203,13 @@ export default function Home() {
     panel5Ref.current,
   ];
 
+  /**
+   * Orchestre la transition visuelle entre les étapes du formulaire.
+   * Utilise GSAP pour faire glisser les panneaux (Slide In/Out) et pour l'effet "Stagger"
+   * sur l'apparition des éléments enfants de chaque étape.
+   * @param current L'étape actuelle
+   * @param target L'étape de destination
+   */
   const animateTransition = (current: number, target: number) => {
     const panels = getPanels();
     const currentPanel = panels[current - 1];
@@ -237,6 +252,9 @@ export default function Home() {
     }
   };
 
+  /**
+   * Valide l'étape 1 : Vérifie que le nom de l'événement est bien renseigné via l'API HTML5.
+   */
   const validateStep1 = () => {
     const input = formRef.current?.querySelector('input[name="nom"]') as HTMLInputElement;
     if (input && !input.checkValidity()) {
@@ -406,6 +424,12 @@ export default function Home() {
     }
   };
 
+  /**
+   * Soumission finale du formulaire.
+   * Rassemble toutes les données des states (sessions, catégories) et du FormData,
+   * formate les numéros (ajout de +225) et envoie la requête POST à l'API.
+   * En cas de succès, affiche les liens magiques (admin, public, portier).
+   */
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (step < 5) {
