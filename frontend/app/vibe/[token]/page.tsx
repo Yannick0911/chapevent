@@ -457,7 +457,7 @@ export default function PublicVibePage() {
       {/* Main flow wrapper */}
       <div className="relative z-10 w-full flex-1 flex flex-col justify-between pb-8">
         
-        {!ticket ? (
+        {(!tickets || tickets.length === 0) ? (
           <>
             {/* Header Event Poster Hero section */}
             <div className="relative w-full aspect-[4/3] bg-[#080711] overflow-hidden stagger-item">
@@ -821,6 +821,7 @@ export default function PublicVibePage() {
                 </div>
               ))}
             </div>
+          </div>
         )}
 
       </div>
