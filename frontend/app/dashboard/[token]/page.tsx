@@ -287,7 +287,7 @@ export default function OrganizerDashboard() {
   const groupedGuests = useMemo(() => {
     if (!event) return [];
     
-    const groups: Record<string, { nom: string, prenom: string, categorieCounts: Record<string, number>, totalTickets: number }> = {};
+    const groups: { [key: string]: { nom: string; prenom: string; categorieCounts: { [key: string]: number }; totalTickets: number } } = {};
     
     event.guests.forEach(g => {
       const key = `${g.nom}_${g.prenom}`.toLowerCase();
