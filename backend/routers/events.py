@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Response, Request, Header
+from fastapi import APIRouter, Depends, HTTPException, status, Response, Request, Header, Form, File, UploadFile
 from sqlalchemy.orm import Session
 import secrets
 import uuid
@@ -24,26 +24,58 @@ def get_db():
     finally:
         db.close()
 
+import json
+import os
+import shutil
+
 @router.post("/", response_model=schemas.EvenementResponse, status_code=status.HTTP_201_CREATED)
-def create_event(evenement: schemas.EvenementCreate, db: Session = Depends(get_db)):
+def create_event(
+    nom: str = Form(...),
+    lieu: str = Form(...),
+    telephone_organisateur: str = Form(...),
+    numero_wave: str = Form(...),
+    categories: str = Form(...),
+    sessions: str = Form(...),
+    description_ambiance: str = Form(None),
+    affiche: UploadFile = File(None),
+    db: Session = Depends(get_db)
+):
     """
-    Création d'un nouvel événement.
-    Insère l'événement, ses catégories et ses sessions en base.
-    Génère 3 tokens sécurisés uniques (public, admin, portier) pour l'accès aux différentes interfaces.
+    Création d'un nouvel événement avec upload d'affiche.
+    Génère 3 tokens sécurisés uniques (public, admin, portier).
     """
+    url_affiche = None
+    if affiche and affiche.filename:
+        os.makedirs("uploads", exist_ok=True)
+        import os.path
+        file_ext = os.path.splitext(affiche.filename)[1]
+        file_name = f"{uuid.uuid4()}{file_ext}"
+        file_path = os.path.join("uploads", file_name)
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(affiche.file, buffer)
+        url_affiche = f"/uploads/{file_name}"
+
     # Création de l'événement
-    event_data = evenement.model_dump(exclude={"categories", "sessions"})
-    db_evenement = models.Evenement(**event_data)
+    db_evenement = models.Evenement(
+        nom=nom,
+        lieu=lieu,
+        description_ambiance=description_ambiance,
+        telephone_organisateur=telephone_organisateur,
+        numero_wave=numero_wave,
+        url_affiche=url_affiche
+    )
     db.add(db_evenement)
     db.commit()
     db.refresh(db_evenement)
 
-    for cat in evenement.categories:
-        db_cat = models.CategorieBillet(evenement_id=db_evenement.id, **cat.model_dump())
+    cats_data = json.loads(categories)
+    for cat in cats_data:
+        db_cat = models.CategorieBillet(evenement_id=db_evenement.id, **cat)
         db.add(db_cat)
 
-    for session in evenement.sessions:
-        db_session = models.SessionEvent(evenement_id=db_evenement.id, **session.model_dump())
+    sessions_data = json.loads(sessions)
+    for session in sessions_data:
+        db_session = models.SessionEvent(evenement_id=db_evenement.id, **session)
         db.add(db_session)
     db.commit()
 

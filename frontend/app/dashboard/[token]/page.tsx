@@ -276,6 +276,10 @@ export default function OrganizerDashboard() {
     );
   }
 
+  const posterUrl = event?.url_affiche 
+    ? (event.url_affiche.startsWith('http') ? event.url_affiche : `${API_URL}${event.url_affiche.startsWith('/') ? '' : '/'}${event.url_affiche}`)
+    : null;
+
   return (
     <div 
       className="max-w-md mx-auto min-h-screen relative overflow-y-auto bg-[#050505] border-x border-white/10 text-white flex flex-col justify-between"
@@ -283,6 +287,14 @@ export default function OrganizerDashboard() {
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
     >
+      {posterUrl && (
+        <img 
+          src={posterUrl} 
+          alt="Background" 
+          className="absolute inset-0 w-full h-full object-cover opacity-10 z-0 pointer-events-none" 
+          crossOrigin="anonymous" 
+        />
+      )}
       {/* Background ambient radial gradients */}
       <div className="absolute top-[-10%] left-[-10%] w-[70%] h-[70%] bg-gradient-to-br from-[#84CC16]/10 to-transparent rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[70%] h-[70%] bg-gradient-to-br from-[#06B6D4]/10 to-transparent rounded-full blur-[140px] pointer-events-none" />
@@ -635,13 +647,26 @@ export default function OrganizerDashboard() {
                     <p className={`text-[10px] font-bold uppercase tracking-wider mb-1 ${link.color}`}>{link.label}</p>
                     <p className="text-gray-300 font-mono text-xs truncate">{link.value}</p>
                   </div>
-                  <button 
-                    onClick={() => copyToClipboard(link.value || "", link.type)}
-                    className="p-3 bg-white/5 rounded-lg hover:bg-white/10 transition-colors shrink-0 border-0"
-                    title="Copier le lien"
-                  >
-                    {copied === link.type ? <CheckCircle2 className="h-4 w-4 text-[#84CC16]" /> : <Copy className="h-4 w-4 text-white" />}
-                  </button>
+                  <div className="flex gap-2 shrink-0">
+                    <button 
+                      onClick={() => {
+                        if (navigator.share) {
+                          navigator.share({ title: 'ChapEvent', url: link.value });
+                        }
+                      }}
+                      className="p-3 bg-white/5 rounded-lg hover:bg-white/10 transition-colors border-0"
+                      title="Partager le lien"
+                    >
+                      <Share2 className="h-4 w-4 text-white" />
+                    </button>
+                    <button 
+                      onClick={() => copyToClipboard(link.value || "", link.type)}
+                      className="p-3 bg-white/5 rounded-lg hover:bg-white/10 transition-colors border-0"
+                      title="Copier le lien"
+                    >
+                      {copied === link.type ? <CheckCircle2 className="h-4 w-4 text-[#84CC16]" /> : <Copy className="h-4 w-4 text-white" />}
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

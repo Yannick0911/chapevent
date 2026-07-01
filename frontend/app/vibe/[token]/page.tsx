@@ -388,6 +388,15 @@ export default function PublicVibePage() {
     link.click();
   };
 
+  const downloadAllTickets = async () => {
+    if (!tickets) return;
+    for (let i = 0; i < tickets.length; i++) {
+      await downloadImage(tickets[i], i);
+      // Petite pause pour permettre au navigateur de processer les téléchargements successifs
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+  };
+
   const downloadPDF = async (ticketData: any, index: number) => {
     const ticketElement = document.getElementById(`ticket-capture-${index}`);
     if (!ticketElement || !ticketData) return;
@@ -820,6 +829,15 @@ export default function PublicVibePage() {
                   </div>
                 </div>
               ))}
+              
+              {tickets && tickets.length > 1 && (
+                <button 
+                  onClick={downloadAllTickets}
+                  className="w-full bg-[#06B6D4] text-white hover:bg-[#0891b2] font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 border-0 text-sm shadow-[0_0_15px_rgba(6,182,212,0.3)] mt-2"
+                >
+                  <Download className="h-5 w-5" /> Télécharger tous mes tickets (Images)
+                </button>
+              )}
             </div>
           </div>
         )}

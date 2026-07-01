@@ -10,6 +10,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from sqlalchemy.orm import Session
 from database import SessionLocal, engine
 from routers import events
+from fastapi.staticfiles import StaticFiles
 import models
 import os
 import shutil
@@ -91,6 +92,10 @@ app.add_middleware(
 
 # Inclusion des routes spécifiques aux événements
 app.include_router(events.router)
+
+# Créer le dossier uploads s'il n'existe pas
+os.makedirs("uploads", exist_ok=True)
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 @app.get("/health")
 def health_check():

@@ -452,33 +452,41 @@ export default function Home() {
     // Database phone value is formatted with +225 prefix and no spaces
     const waveNum = "+225" + phoneVal.replace(/\s/g, "");
 
-    const data = {
-      nom: formData.get("nom"),
-      lieu: finalLieu,
-      sessions: sessions.map(s => ({
-        date_session: s.date_session,
-        heure_debut: s.heure_debut + ":00",
-        heure_fin: s.heure_fin + ":00"
-      })),
-      categories: categories.map(c => ({
-        nom: c.nom,
-        prix: parseInt(c.prix) || 0,
-        quantite_max: parseInt(c.quantite_max) || 0
-      })),
-      description_ambiance: formData.get("description_ambiance") + 
-        (formData.get("dresscode") ? ` [Dresscode: ${formData.get("dresscode")}]` : ""),
-      telephone_organisateur: waveNum,
-      numero_wave: waveNum,
-    };
+    const finalData = new FormData();
+    finalData.append("nom", formData.get("nom") as string);
+    finalData.append("lieu", finalLieu);
+    
+    const description = (formData.get("description_ambiance") as string) + 
+      (formData.get("dresscode") ? ` [Dresscode: ${formData.get("dresscode")}]` : "");
+    finalData.append("description_ambiance", description);
+    
+    finalData.append("telephone_organisateur", waveNum);
+    finalData.append("numero_wave", waveNum);
+
+    const sessMap = sessions.map(s => ({
+      date_session: s.date_session,
+      heure_debut: s.heure_debut + ":00",
+      heure_fin: s.heure_fin + ":00"
+    }));
+    finalData.append("sessions", JSON.stringify(sessMap));
+
+    const catMap = categories.map(c => ({
+      nom: c.nom,
+      prix: parseInt(c.prix) || 0,
+      quantite_max: parseInt(c.quantite_max) || 0
+    }));
+    finalData.append("categories", JSON.stringify(catMap));
+
+    const afficheFile = formData.get("affiche") as File;
+    if (afficheFile && afficheFile.size > 0) {
+      finalData.append("affiche", afficheFile);
+    }
 
     try {
       const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
       const res = await fetch(`${API_URL}/events/`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
+        body: finalData,
       });
 
       if (!res.ok) throw new Error("Erreur lors de la création de l'événement");
@@ -762,7 +770,7 @@ export default function Home() {
           </div>
 
           {!success ? (
-            <form ref={formRef} onSubmit={handleSubmit} className="glass rounded-3xl overflow-hidden relative min-h-[580px] flex flex-col border border-white/5 animate-item flex-1">
+            <form ref={formRef} onSubmit={handleSubmit} className="glass rounded-3xl overflow-y-auto no-scrollbar relative min-h-[580px] flex flex-col border border-white/5 animate-item flex-1">
               
               {/* Laser Progress Bar */}
               <div className="absolute top-0 left-0 right-0 h-1 bg-white/5 overflow-hidden z-20">
@@ -826,7 +834,7 @@ export default function Home() {
                 {/* Etape 2 : Le Spot & Timing */}
                 <div 
                   ref={panel2Ref} 
-                  className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between"
+                  className="absolute inset-0 pt-16 px-6 pb-24 flex flex-col justify-between"
                   style={{ display: "none" }}
                 >
                   {/* Stroke Text background */}
