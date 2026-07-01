@@ -511,14 +511,7 @@ export default function OrganizerDashboard() {
               </div>
             ))}
           </div>
-                      <Instagram className="h-3 w-3 text-pink-500" />
-                    )}
-                    <span className="text-[10px] text-gray-400 font-medium">{guest.reseau_social}</span>
-                  </div>
-                )}
-              </div>
-            ))}
-            {event.guests.length === 0 && (
+          {event.guests.length === 0 && (
               <div className="text-center py-6 text-gray-500 text-xs italic">
                 Aucun invité pour le moment.
               </div>
