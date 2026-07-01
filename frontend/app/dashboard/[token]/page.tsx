@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { gsap } from "gsap";
 import { 
@@ -23,7 +23,9 @@ import {
   Instagram,
   Ghost,
   Copy,
-  CheckCircle2
+  CheckCircle2,
+  MessageCircle,
+  Facebook
 } from "lucide-react";
 
 interface CategorieBillet {
@@ -281,6 +283,37 @@ export default function OrganizerDashboard() {
     ? (event.url_affiche.startsWith('http') ? event.url_affiche : `${API_URL}${event.url_affiche.startsWith('/') ? '' : '/'}${event.url_affiche}`)
     : null;
 
+  // Derive deduplicated guests
+  const groupedGuests = useMemo(() => {
+    if (!event) return [];
+    
+    const groups: Record<string, { nom: string, prenom: string, categorieCounts: Record<string, number>, totalTickets: number }> = {};
+    
+    event.guests.forEach(g => {
+      const key = `${g.nom}_${g.prenom}`.toLowerCase();
+      if (!groups[key]) {
+        groups[key] = {
+          nom: g.nom,
+          prenom: g.prenom,
+          categorieCounts: {},
+          totalTickets: 0
+        };
+      }
+      groups[key].categorieCounts[g.categorie] = (groups[key].categorieCounts[g.categorie] || 0) + 1;
+      groups[key].totalTickets += 1;
+    });
+    
+    return Object.values(groups).sort((a, b) => b.totalTickets - a.totalTickets);
+  }, [event]);
+
+  // Derived filtered counts
+  const totalUniqueBuyers = groupedGuests.length;
+  
+  // To get count per category (unique buyers having this category)
+  const getUniqueBuyersCountForCat = (catName: string) => {
+    return groupedGuests.filter(g => g.categorieCounts[catName] > 0).length;
+  };
+
   return (
     <div 
       className="max-w-md mx-auto min-h-screen relative overflow-y-auto bg-[#050505] border-x border-white/10 text-white flex flex-col justify-between"
@@ -382,12 +415,13 @@ export default function OrganizerDashboard() {
                   </div>
                 </div>
 
-                <div className="w-full bg-white/10 h-1 rounded-full overflow-hidden">
+                <div className="w-full bg-white/10 h-1 rounded-full overflow-hidden mt-2">
                   <div 
                     className="h-full bg-gradient-to-r from-[#06B6D4] to-[#84CC16] rounded-full shadow-[0_0_8px_rgba(6,182,212,0.5)]"
                     style={{ width: `${percent}%` }}
                   />
                 </div>
+                <p className="text-[9px] text-gray-400 font-bold text-right pt-1">Restants : {cat.tickets_remaining}</p>
               </div>
             );
           })}
@@ -437,7 +471,7 @@ export default function OrganizerDashboard() {
               onClick={() => setActiveCategoryFilter(null)}
               className={`text-[10px] px-3 py-1.5 rounded-full font-bold uppercase tracking-wider transition-all border ${activeCategoryFilter === null ? 'bg-[#84CC16] text-black border-[#84CC16] shadow-[0_0_15px_rgba(132,204,22,0.4)]' : 'bg-white/5 border-white/10 text-gray-400 hover:border-white/30'}`}
             >
-              TOUS ({event.guests.length})
+              TOUS ({totalUniqueBuyers})
             </button>
             {event.categories.map(cat => (
               <button 
@@ -445,39 +479,38 @@ export default function OrganizerDashboard() {
                 onClick={() => setActiveCategoryFilter(cat.nom)}
                 className={`text-[10px] px-3 py-1.5 rounded-full font-bold uppercase tracking-wider transition-all border ${activeCategoryFilter === cat.nom ? 'bg-[#06B6D4] text-black border-[#06B6D4] shadow-[0_0_15px_rgba(6,182,212,0.4)]' : 'bg-white/5 border-white/10 text-gray-400 hover:border-white/30'}`}
               >
-                {cat.nom} ({cat.tickets_sold})
+                {cat.nom} ({getUniqueBuyersCountForCat(cat.nom)})
               </button>
             ))}
           </div>
 
           {/* List */}
           <div className="space-y-3">
-            {event.guests.filter(g => !activeCategoryFilter || g.categorie === activeCategoryFilter).map(guest => (
+            {groupedGuests
+              .filter(g => !activeCategoryFilter || g.categorieCounts[activeCategoryFilter] > 0)
+              .map((guest, idx) => (
               <div 
-                key={guest.id} 
+                key={idx} 
                 className="bg-black/40 border border-white/5 rounded-2xl p-4 flex flex-col gap-2"
                 style={{ backdropFilter: "blur(10px)" }}
               >
                 <div className="flex justify-between items-start">
                   <div>
-                    <span className="text-[9px] uppercase tracking-widest font-black text-[#84CC16] block mb-0.5">{guest.categorie}</span>
                     <h4 className="text-white font-black text-sm uppercase">{guest.nom} {guest.prenom}</h4>
                   </div>
-                  <span className="text-[8px] uppercase px-2 py-1 rounded bg-white/10 text-white font-bold">
-                    {guest.statut}
-                  </span>
                 </div>
-                {guest.suggestion_chanson && (
-                  <div className="bg-white/5 border-l-2 border-[#06B6D4] p-2 rounded-r-lg mt-1">
-                    <span className="text-[8px] text-gray-500 uppercase font-black block mb-0.5">🎵 Suggestion Musicale</span>
-                    <p className="text-gray-300 text-xs italic">"{guest.suggestion_chanson}"</p>
-                  </div>
-                )}
-                {guest.reseau_social && (
-                  <div className="flex items-center gap-1.5 mt-1">
-                    {guest.plateforme_reseau === "snapchat" ? (
-                      <Ghost className="h-3 w-3 text-yellow-400" />
-                    ) : (
+                <div className="flex flex-wrap gap-2 mt-1">
+                  {Object.entries(guest.categorieCounts)
+                    .filter(([catName, count]) => !activeCategoryFilter || catName === activeCategoryFilter)
+                    .map(([catName, count], i) => (
+                      <span key={i} className="text-[10px] uppercase px-2 py-1 rounded bg-[#84CC16]/20 text-[#84CC16] font-bold border border-[#84CC16]/30">
+                        {count}x {catName}
+                      </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
                       <Instagram className="h-3 w-3 text-pink-500" />
                     )}
                     <span className="text-[10px] text-gray-400 font-medium">{guest.reseau_social}</span>
@@ -648,18 +681,23 @@ export default function OrganizerDashboard() {
                     <p className={`text-[10px] font-bold uppercase tracking-wider mb-1 ${link.color}`}>{link.label}</p>
                     <p className="text-gray-300 font-mono text-xs truncate">{link.value}</p>
                   </div>
-                  <div className="flex gap-2 shrink-0">
-                    <button 
-                      onClick={() => {
-                        if (navigator.share) {
-                          navigator.share({ title: 'ChapEvent', url: link.value });
-                        }
-                      }}
-                      className="p-3 bg-white/5 rounded-lg hover:bg-white/10 transition-colors border-0"
-                      title="Partager le lien"
+                  <div className="flex gap-1.5 shrink-0">
+                    <a 
+                      href={`whatsapp://send?text=${encodeURIComponent(link.value)}`}
+                      className="p-3 bg-[#25D366]/10 hover:bg-[#25D366]/20 rounded-lg transition-colors border-0"
+                      title="WhatsApp"
                     >
-                      <Share2 className="h-4 w-4 text-white" />
-                    </button>
+                      <MessageCircle className="h-4 w-4 text-[#25D366]" />
+                    </a>
+                    <a 
+                      href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link.value)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-3 bg-[#1877F2]/10 hover:bg-[#1877F2]/20 rounded-lg transition-colors border-0"
+                      title="Facebook"
+                    >
+                      <Facebook className="h-4 w-4 text-[#1877F2]" />
+                    </a>
                     <button 
                       onClick={() => copyToClipboard(link.value || "", link.type)}
                       className="p-3 bg-white/5 rounded-lg hover:bg-white/10 transition-colors border-0"

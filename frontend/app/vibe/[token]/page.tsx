@@ -729,13 +729,40 @@ export default function PublicVibePage() {
           /* Paid digital ticket receipt screen */
           <div className="px-6 pt-10 ticket-animate flex-1 flex flex-col justify-center">
             
-            <div className="text-center space-y-2 mb-6">
+            <div className="text-center space-y-2 mb-6 print-hidden">
               <div className="w-16 h-16 bg-[#84CC16]/10 rounded-full flex items-center justify-center mx-auto mb-2 shadow-[0_0_20px_rgba(132,204,22,0.2)]">
                 <CheckCircle2 className="h-8 w-8 text-[#84CC16]" />
               </div>
               <h2 className="text-2xl font-display font-black uppercase text-white tracking-tight">Vibe Validée !</h2>
               <p className="text-gray-400 text-xs">Présente ce billet numérique ou enregistre le QR code pour entrer.</p>
             </div>
+
+            <style>{`
+              @media print {
+                .print-hidden { display: none !important; }
+                body { background: transparent !important; }
+              }
+            `}</style>
+
+            {/* Global Actions */}
+            {tickets && tickets.length > 0 && (
+              <div className="flex flex-col gap-2 mb-6 print-hidden w-full max-w-sm mx-auto">
+                <button 
+                  onClick={() => window.print()}
+                  className="w-full bg-[#84CC16] text-black hover:bg-[#a3e635] font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 border-0 text-sm shadow-[0_0_15px_rgba(132,204,22,0.3)]"
+                >
+                  <Download className="h-4 w-4" /> Enregistrer en PDF
+                </button>
+                {tickets.length > 1 && (
+                  <button 
+                    onClick={downloadAllTickets}
+                    className="w-full bg-white/10 text-white hover:bg-white/20 font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 border-0 text-sm"
+                  >
+                    <Download className="h-4 w-4" /> Télécharger (Images)
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* The Ticket cards */}
             <div className="flex flex-col gap-6 w-full max-w-sm mx-auto pb-8">
@@ -813,31 +840,16 @@ export default function PublicVibePage() {
                   </div>
 
                   {/* Boutons de téléchargement pour ce ticket */}
-                  <div className="flex gap-3 mt-3">
+                  <div className="flex gap-3 mt-3 print-hidden">
                     <button 
                       onClick={() => downloadImage(t, idx)}
-                      className="flex-1 bg-[#84CC16] text-black hover:bg-[#a3e635] font-bold py-3 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 border-0 text-xs shadow-[0_0_15px_rgba(132,204,22,0.3)]"
-                    >
-                      <Download className="h-4 w-4" /> Image
-                    </button>
-                    <button 
-                      onClick={() => downloadPDF(t, idx)}
                       className="flex-1 bg-white/10 text-white hover:bg-white/20 font-bold py-3 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 border-0 text-xs"
                     >
-                      <Download className="h-4 w-4" /> PDF
+                      <Download className="h-4 w-4" /> Image
                     </button>
                   </div>
                 </div>
               ))}
-              
-              {tickets && tickets.length > 1 && (
-                <button 
-                  onClick={downloadAllTickets}
-                  className="w-full bg-[#06B6D4] text-white hover:bg-[#0891b2] font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 border-0 text-sm shadow-[0_0_15px_rgba(6,182,212,0.3)] mt-2"
-                >
-                  <Download className="h-5 w-5" /> Télécharger tous mes tickets (Images)
-                </button>
-              )}
             </div>
           </div>
         )}
