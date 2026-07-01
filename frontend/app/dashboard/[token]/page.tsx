@@ -519,8 +519,6 @@ export default function OrganizerDashboard() {
           </div>
         </div>
 
-      </div>
-
       {/* Blocking Full-screen JIT KYC Lock screen */}
       {isLocked && (
         <div className="absolute inset-0 z-30 flex items-center justify-center p-6 bg-black/50 backdrop-blur-md">
