@@ -67,6 +67,7 @@ interface AdminEventDetails {
   token_admin: string;
   token_portier: string;
   guests: Guest[];
+  url_affiche?: string | null;
 }
 
 /**
