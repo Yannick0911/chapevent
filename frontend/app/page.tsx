@@ -23,7 +23,8 @@ import {
   Share2,
   MessageCircle,
   Facebook,
-  Twitter
+  Twitter,
+  AlertCircle
 } from "lucide-react";
 
 /**
