@@ -41,8 +41,6 @@ interface Guest {
   prenom: string;
   categorie: string;
   statut: string;
-  categorie: string;
-  statut: string;
   suggestion_chanson: string | null;
   reseau_social: string | null;
   plateforme_reseau: string | null;
@@ -65,7 +63,6 @@ interface AdminEventDetails {
   is_kyc_verified: boolean;
   solde_virtuel: number;
   tickets_sold: number;
-  tickets_remaining: number;
   tickets_remaining: number;
   token_public: string;
   token_admin: string;
