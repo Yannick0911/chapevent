@@ -78,8 +78,6 @@ export default function OrganizerDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [error, setError] = useState<string | null>(null);
-
   // --- États pour l'effet 3D (Tilt) des cartes de statistiques ---
   const [coords, setCoords] = useState({ x: 0, y: 0 });
 
