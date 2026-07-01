@@ -377,19 +377,20 @@ export default function PublicVibePage() {
     }
   };
 
-  const downloadImage = async () => {
-    const ticketElement = document.getElementById("ticket-capture");
-    if (!ticketElement || !ticket) return;
+  const downloadImage = async (ticketData: any, index: number) => {
+    const ticketElement = document.getElementById(`ticket-capture-${index}`);
+    if (!ticketElement || !ticketData) return;
     const canvas = await html2canvas(ticketElement, { scale: 3, backgroundColor: "#0a0914", useCORS: true });
     const link = document.createElement("a");
-    link.download = `Ticket_${ticket.evenement.nom.replace(/\s+/g, '_')}_${ticket.prenom_acheteur}.png`;
+    const eventName = event?.nom || "ChapEvent";
+    link.download = `Ticket_${eventName.replace(/\s+/g, '_')}_${ticketData.prenom_acheteur}.png`;
     link.href = canvas.toDataURL("image/png");
     link.click();
   };
 
-  const downloadPDF = async () => {
-    const ticketElement = document.getElementById("ticket-capture");
-    if (!ticketElement || !ticket) return;
+  const downloadPDF = async (ticketData: any, index: number) => {
+    const ticketElement = document.getElementById(`ticket-capture-${index}`);
+    if (!ticketElement || !ticketData) return;
     const canvas = await html2canvas(ticketElement, { scale: 3, backgroundColor: "#0a0914", useCORS: true });
     const imgData = canvas.toDataURL("image/png");
     const pdf = new jsPDF({
@@ -397,8 +398,9 @@ export default function PublicVibePage() {
       unit: "px",
       format: [canvas.width / 3, canvas.height / 3]
     });
+    const eventName = event?.nom || "ChapEvent";
     pdf.addImage(imgData, "PNG", 0, 0, canvas.width / 3, canvas.height / 3);
-    pdf.save(`Ticket_${ticket.evenement.nom.replace(/\s+/g, '_')}_${ticket.prenom_acheteur}.pdf`);
+    pdf.save(`Ticket_${eventName.replace(/\s+/g, '_')}_${ticketData.prenom_acheteur}.pdf`);
   };
 
   const formRef = useRef<HTMLFormElement>(null);
@@ -727,96 +729,98 @@ export default function PublicVibePage() {
             </div>
 
             {/* The Ticket cards */}
-            <div className="flex flex-col gap-6 w-full max-w-sm mx-auto">
+            <div className="flex flex-col gap-6 w-full max-w-sm mx-auto pb-8">
               {tickets?.map((t, idx) => (
-                <div key={idx} id={`ticket-capture-${idx}`} className="relative border border-white/10 rounded-2xl bg-[#0a0914] overflow-hidden flex flex-col shadow-2xl">
-                  {/* Glow indicator at side */}
-                  <div className="absolute top-0 bottom-0 left-0 w-1.5 bg-[#84CC16] z-10" />
+                <div key={idx} className="space-y-4">
+                  <div id={`ticket-capture-${idx}`} className="relative border border-white/10 rounded-2xl bg-[#0a0914] overflow-hidden flex flex-col shadow-2xl">
+                    {/* Glow indicator at side */}
+                    <div className="absolute top-0 bottom-0 left-0 w-1.5 bg-[#84CC16] z-10" />
 
-                  <div className="p-5 space-y-4">
-                    {/* Header with Flyer and Event Name */}
-                    <div className="border-b border-white/5 pb-3 flex items-center gap-4">
-                      {posterUrl ? (
-                        <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-white/10 shadow-lg">
-                          <img src={posterUrl} alt="Flyer" className="w-full h-full object-cover" crossOrigin="anonymous" />
+                    <div className="p-5 space-y-4">
+                      {/* Header with Flyer and Event Name */}
+                      <div className="border-b border-white/5 pb-3 flex items-center gap-4">
+                        {posterUrl ? (
+                          <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-white/10 shadow-lg">
+                            <img src={posterUrl} alt="Flyer" className="w-full h-full object-cover" crossOrigin="anonymous" />
+                          </div>
+                        ) : (
+                          <div className="w-16 h-16 rounded-xl bg-white/5 flex items-center justify-center shrink-0 border border-white/10 shadow-lg">
+                            <Flame className="h-8 w-8 text-[#84CC16]" />
+                          </div>
+                        )}
+                        <div className="flex-1">
+                          <span className="text-[9px] text-[#84CC16] uppercase tracking-widest block font-bold mb-1">Billet Officiel</span>
+                          <h3 className="text-xl font-display font-extrabold text-white tracking-tight uppercase break-words leading-tight">{event?.nom}</h3>
                         </div>
-                      ) : (
-                        <div className="w-16 h-16 rounded-xl bg-white/5 flex items-center justify-center shrink-0 border border-white/10 shadow-lg">
-                          <Flame className="h-8 w-8 text-[#84CC16]" />
+                      </div>
+
+                      {/* Date & Time (Sessions) */}
+                      <div className="space-y-1.5 text-xs">
+                        <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Calendar className="h-2.5 w-2.5 text-[#84CC16]" /> Sessions</span>
+                        {event?.sessions?.map((session, sidx) => (
+                          <div key={sidx} className="flex items-center justify-between text-white font-medium bg-white/5 px-2 py-1.5 rounded-lg">
+                            <span>{new Date(session.date_session).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+                            <span className="flex items-center gap-1 text-[10px] text-gray-400">
+                              <Clock className="h-2.5 w-2.5 text-[#06B6D4]" /> {session.heure_debut.slice(0, 5)} - {session.heure_fin.slice(0, 5)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Lieu */}
+                      <div className="text-xs">
+                        <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><MapPin className="h-2.5 w-2.5 text-[#84CC16]" /> Lieu</span>
+                        <p className="text-white font-medium whitespace-normal break-words mt-0.5">{event?.lieu}</p>
+                      </div>
+
+                      {/* Buyer info */}
+                      <div className="grid grid-cols-2 gap-2 text-xs border-t border-white/5 pt-3">
+                        <div>
+                          <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><User className="h-2.5 w-2.5 text-[#84CC16]" /> Invité</span>
+                          <p className="text-white font-bold mt-0.5">{t.prenom_acheteur} {t.nom_acheteur}</p>
                         </div>
-                      )}
-                      <div className="flex-1">
-                        <span className="text-[9px] text-[#84CC16] uppercase tracking-widest block font-bold mb-1">Billet Officiel</span>
-                        <h3 className="text-xl font-display font-extrabold text-white tracking-tight uppercase break-words leading-tight">{event?.nom}</h3>
+                        <div>
+                          <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Tag className="h-2.5 w-2.5 text-[#84CC16]" /> Catégorie</span>
+                          <p className="text-[#84CC16] font-bold mt-0.5">
+                            {t.categorie?.prix === 0 ? "INVITATION" : t.categorie?.nom?.toUpperCase() || "STANDARD"}
+                          </p>
+                        </div>
                       </div>
                     </div>
 
-                    {/* Date & Time (Sessions) */}
-                    <div className="space-y-1.5 text-xs">
-                      <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Calendar className="h-2.5 w-2.5 text-[#84CC16]" /> Sessions</span>
-                      {event?.sessions?.map((session, sidx) => (
-                        <div key={sidx} className="flex items-center justify-between text-white font-medium bg-white/5 px-2 py-1.5 rounded-lg">
-                          <span>{new Date(session.date_session).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-                          <span className="flex items-center gap-1 text-[10px] text-gray-400">
-                            <Clock className="h-2.5 w-2.5 text-[#06B6D4]" /> {session.heure_debut.slice(0, 5)} - {session.heure_fin.slice(0, 5)}
-                          </span>
-                        </div>
-                      ))}
+                    {/* Ticket Tear-off dashed divider */}
+                    <div className="relative border-t border-dashed border-white/20 my-1 mx-2 flex justify-between items-center">
+                      <div className="absolute -left-4 w-4 h-4 bg-[#080711] border border-white/5 rounded-full z-10" />
+                      <div className="absolute -right-4 w-4 h-4 bg-[#080711] border border-white/5 rounded-full z-10" />
                     </div>
 
-                    {/* Lieu */}
-                    <div className="text-xs">
-                      <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><MapPin className="h-2.5 w-2.5 text-[#84CC16]" /> Lieu</span>
-                      <p className="text-white font-medium whitespace-normal break-words mt-0.5">{event?.lieu}</p>
-                    </div>
-
-                    {/* Buyer info */}
-                    <div className="grid grid-cols-2 gap-2 text-xs border-t border-white/5 pt-3">
-                      <div>
-                        <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><User className="h-2.5 w-2.5 text-[#84CC16]" /> Invité</span>
-                        <p className="text-white font-bold mt-0.5">{t.prenom_acheteur} {t.nom_acheteur}</p>
+                    {/* QR Code Container */}
+                    <div className="p-5 bg-white/5 flex flex-col justify-center items-center">
+                      <div className="bg-white p-2 rounded-xl border border-white/10 shadow-lg">
+                        <QRCodeSVG value={t.reference || ""} size={128} bgColor="#ffffff" fgColor="#000000" level="H" />
                       </div>
-                      <div>
-                        <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold flex items-center gap-0.5"><Tag className="h-2.5 w-2.5 text-[#84CC16]" /> Catégorie</span>
-                        <p className="text-[#84CC16] font-bold mt-0.5">
-                          {t.categorie?.prix === 0 ? "INVITATION" : t.categorie?.nom?.toUpperCase() || "STANDARD"}
-                        </p>
-                      </div>
+                      <span className="text-[9px] text-gray-500 font-mono tracking-widest mt-2">{t.reference}</span>
                     </div>
                   </div>
 
-                  {/* Ticket Tear-off dashed divider */}
-                  <div className="relative border-t border-dashed border-white/20 my-1 mx-2 flex justify-between items-center">
-                    <div className="absolute -left-4 w-4 h-4 bg-[#080711] border border-white/5 rounded-full z-10" />
-                    <div className="absolute -right-4 w-4 h-4 bg-[#080711] border border-white/5 rounded-full z-10" />
-                  </div>
-
-                  {/* QR Code Container */}
-                  <div className="p-5 bg-white/5 flex flex-col justify-center items-center">
-                    <div className="bg-white p-2 rounded-xl border border-white/10 shadow-lg">
-                      <QRCodeSVG value={t.reference || ""} size={128} bgColor="#ffffff" fgColor="#000000" level="H" />
-                    </div>
-                    <span className="text-[9px] text-gray-500 font-mono tracking-widest mt-2">{t.reference}</span>
+                  {/* Boutons de téléchargement pour ce ticket */}
+                  <div className="flex gap-3 mt-3">
+                    <button 
+                      onClick={() => downloadImage(t, idx)}
+                      className="flex-1 bg-[#84CC16] text-black hover:bg-[#a3e635] font-bold py-3 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 border-0 text-xs shadow-[0_0_15px_rgba(132,204,22,0.3)]"
+                    >
+                      <Download className="h-4 w-4" /> Image
+                    </button>
+                    <button 
+                      onClick={() => downloadPDF(t, idx)}
+                      className="flex-1 bg-white/10 text-white hover:bg-white/20 font-bold py-3 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 border-0 text-xs"
+                    >
+                      <Download className="h-4 w-4" /> PDF
+                    </button>
                   </div>
                 </div>
               ))}
             </div>
-
-            <div className="pt-6 space-y-3">
-              <button 
-                onClick={downloadImage}
-                className="w-full bg-[#84CC16] text-black hover:bg-[#a3e635] font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 border-0 text-sm shadow-[0_0_15px_rgba(132,204,22,0.3)]"
-              >
-                <Download className="h-5 w-5" /> Enregistrer l'image (Galerie)
-              </button>
-              <button 
-                onClick={downloadPDF}
-                className="w-full bg-white/10 text-white hover:bg-white/20 font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 border-0 text-sm"
-              >
-                <Download className="h-5 w-5" /> Télécharger le ticket (PDF)
-              </button>
-            </div>
-          </div>
         )}
 
       </div>
