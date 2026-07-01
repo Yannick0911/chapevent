@@ -30,13 +30,7 @@ import shutil
 
 @router.post("/", response_model=schemas.EvenementResponse, status_code=status.HTTP_201_CREATED)
 def create_event(
-    nom: str = Form(...),
-    lieu: str = Form(...),
-    telephone_organisateur: str = Form(...),
-    numero_wave: str = Form(...),
-    categories: str = Form(...),
-    sessions: str = Form(...),
-    description_ambiance: str = Form(None),
+    data: str = Form(...),
     affiche: UploadFile = File(None),
     db: Session = Depends(get_db)
 ):
@@ -44,6 +38,9 @@ def create_event(
     Création d'un nouvel événement avec upload d'affiche.
     Génère 3 tokens sécurisés uniques (public, admin, portier).
     """
+    parsed_data = json.loads(data)
+    evenement = schemas.EvenementCreate(**parsed_data)
+
     url_affiche = None
     if affiche and affiche.filename:
         os.makedirs("uploads", exist_ok=True)
@@ -56,26 +53,18 @@ def create_event(
         url_affiche = f"/uploads/{file_name}"
 
     # Création de l'événement
-    db_evenement = models.Evenement(
-        nom=nom,
-        lieu=lieu,
-        description_ambiance=description_ambiance,
-        telephone_organisateur=telephone_organisateur,
-        numero_wave=numero_wave,
-        url_affiche=url_affiche
-    )
+    event_data = evenement.model_dump(exclude={"categories", "sessions"})
+    db_evenement = models.Evenement(**event_data, url_affiche=url_affiche)
     db.add(db_evenement)
     db.commit()
     db.refresh(db_evenement)
 
-    cats_data = json.loads(categories)
-    for cat in cats_data:
-        db_cat = models.CategorieBillet(evenement_id=db_evenement.id, **cat)
+    for cat in evenement.categories:
+        db_cat = models.CategorieBillet(evenement_id=db_evenement.id, **cat.model_dump())
         db.add(db_cat)
 
-    sessions_data = json.loads(sessions)
-    for session in sessions_data:
-        db_session = models.SessionEvent(evenement_id=db_evenement.id, **session)
+    for session in evenement.sessions:
+        db_session = models.SessionEvent(evenement_id=db_evenement.id, **session.model_dump())
         db.add(db_session)
     db.commit()
 

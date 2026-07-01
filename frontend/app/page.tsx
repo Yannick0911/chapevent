@@ -118,6 +118,7 @@ export default function Home() {
 
   // Phone input formatting (Ivorian 10 digits)
   const [phoneVal, setPhoneVal] = useState("");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let digits = e.target.value.replace(/\D/g, "");
@@ -291,7 +292,7 @@ export default function Home() {
       if (s.date_session && s.heure_debut) {
         const selected = new Date(`${s.date_session}T${s.heure_debut}`);
         if (selected < now) {
-          alert(`L'heure de début de la session ${i + 1} est passée !`);
+          setErrorMsg(`L'heure de début de la session ${i + 1} est passée !`);
           return false;
         }
       }
@@ -452,30 +453,27 @@ export default function Home() {
     // Database phone value is formatted with +225 prefix and no spaces
     const waveNum = "+225" + phoneVal.replace(/\s/g, "");
 
+    const dataPayload = {
+      nom: formData.get("nom"),
+      lieu: finalLieu,
+      sessions: sessions.map(s => ({
+        date_session: s.date_session,
+        heure_debut: s.heure_debut + ":00",
+        heure_fin: s.heure_fin + ":00"
+      })),
+      categories: categories.map(c => ({
+        nom: c.nom,
+        prix: parseInt(c.prix) || 0,
+        quantite_max: parseInt(c.quantite_max) || 0
+      })),
+      description_ambiance: formData.get("description_ambiance") + 
+        (formData.get("dresscode") ? ` [Dresscode: ${formData.get("dresscode")}]` : ""),
+      telephone_organisateur: waveNum,
+      numero_wave: waveNum,
+    };
+
     const finalData = new FormData();
-    finalData.append("nom", formData.get("nom") as string);
-    finalData.append("lieu", finalLieu);
-    
-    const description = (formData.get("description_ambiance") as string) + 
-      (formData.get("dresscode") ? ` [Dresscode: ${formData.get("dresscode")}]` : "");
-    finalData.append("description_ambiance", description);
-    
-    finalData.append("telephone_organisateur", waveNum);
-    finalData.append("numero_wave", waveNum);
-
-    const sessMap = sessions.map(s => ({
-      date_session: s.date_session,
-      heure_debut: s.heure_debut + ":00",
-      heure_fin: s.heure_fin + ":00"
-    }));
-    finalData.append("sessions", JSON.stringify(sessMap));
-
-    const catMap = categories.map(c => ({
-      nom: c.nom,
-      prix: parseInt(c.prix) || 0,
-      quantite_max: parseInt(c.quantite_max) || 0
-    }));
-    finalData.append("categories", JSON.stringify(catMap));
+    finalData.append("data", JSON.stringify(dataPayload));
 
     const afficheFile = formData.get("affiche") as File;
     if (afficheFile && afficheFile.size > 0) {
@@ -512,7 +510,7 @@ export default function Home() {
 
     } catch (error) {
       console.error(error);
-      alert("Une erreur est survenue lors de la création de l'événement.");
+      setErrorMsg("Une erreur est survenue lors de la création de la vibe.");
     } finally {
       setLoading(false);
     }
@@ -1447,6 +1445,26 @@ export default function Home() {
           )}
         </div>
       </main>
+
+      {/* Error Modal */}
+      {errorMsg && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/80 backdrop-blur-sm">
+          <div className="absolute inset-0" onClick={() => setErrorMsg(null)} />
+          <div className="relative w-full max-w-sm rounded-[30px] p-6 space-y-4 shadow-2xl z-10 border border-white/20 text-center" style={{ background: "rgba(0, 0, 0, 0.8)", backdropFilter: "blur(20px)" }}>
+            <AlertCircle className="h-10 w-10 text-[#F43F5E] mx-auto" />
+            <h3 className="text-sm font-black uppercase tracking-widest text-white">
+              Oups !
+            </h3>
+            <p className="text-xs text-gray-400">{errorMsg}</p>
+            <button 
+              onClick={() => setErrorMsg(null)}
+              className="w-full bg-white/10 hover:bg-white/20 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-widest transition-all border-0 mt-2"
+            >
+              Fermer
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Share Modal */}
       {showShareModal && (
