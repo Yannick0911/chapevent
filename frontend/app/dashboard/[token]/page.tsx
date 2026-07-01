@@ -250,6 +250,37 @@ export default function OrganizerDashboard() {
 
   const isLocked = event ? (event.solde_virtuel > 0 && !event.is_kyc_verified) : false;
 
+  // Derive deduplicated guests
+  const groupedGuests = useMemo(() => {
+    if (!event) return [];
+    
+    const groups: { [key: string]: { nom: string; prenom: string; categorieCounts: { [key: string]: number }; totalTickets: number } } = {};
+    
+    event.guests.forEach(g => {
+      const key = `${g.nom}_${g.prenom}`.toLowerCase();
+      if (!groups[key]) {
+        groups[key] = {
+          nom: g.nom,
+          prenom: g.prenom,
+          categorieCounts: {},
+          totalTickets: 0
+        };
+      }
+      groups[key].categorieCounts[g.categorie] = (groups[key].categorieCounts[g.categorie] || 0) + 1;
+      groups[key].totalTickets += 1;
+    });
+    
+    return Object.values(groups).sort((a, b) => b.totalTickets - a.totalTickets);
+  }, [event]);
+
+  // Derived filtered counts
+  const totalUniqueBuyers = groupedGuests.length;
+  
+  // To get count per category (unique buyers having this category)
+  const getUniqueBuyersCountForCat = (catName: string) => {
+    return groupedGuests.filter(g => g.categorieCounts[catName] > 0).length;
+  };
+
   if (loading) {
     return (
       <div className="max-w-md mx-auto min-h-screen bg-[#050505] flex items-center justify-center text-white">
@@ -283,36 +314,6 @@ export default function OrganizerDashboard() {
     ? (event.url_affiche.startsWith('http') ? event.url_affiche : `${API_URL}${event.url_affiche.startsWith('/') ? '' : '/'}${event.url_affiche}`)
     : null;
 
-  // Derive deduplicated guests
-  const groupedGuests = useMemo(() => {
-    if (!event) return [];
-    
-    const groups: { [key: string]: { nom: string; prenom: string; categorieCounts: { [key: string]: number }; totalTickets: number } } = {};
-    
-    event.guests.forEach(g => {
-      const key = `${g.nom}_${g.prenom}`.toLowerCase();
-      if (!groups[key]) {
-        groups[key] = {
-          nom: g.nom,
-          prenom: g.prenom,
-          categorieCounts: {},
-          totalTickets: 0
-        };
-      }
-      groups[key].categorieCounts[g.categorie] = (groups[key].categorieCounts[g.categorie] || 0) + 1;
-      groups[key].totalTickets += 1;
-    });
-    
-    return Object.values(groups).sort((a, b) => b.totalTickets - a.totalTickets);
-  }, [event]);
-
-  // Derived filtered counts
-  const totalUniqueBuyers = groupedGuests.length;
-  
-  // To get count per category (unique buyers having this category)
-  const getUniqueBuyersCountForCat = (catName: string) => {
-    return groupedGuests.filter(g => g.categorieCounts[catName] > 0).length;
-  };
 
   return (
     <div 
