@@ -19,7 +19,11 @@ import {
   Clock, 
   Moon, 
   Zap, 
-  Info 
+  Info,
+  Share2,
+  MessageCircle,
+  Facebook,
+  Twitter
 } from "lucide-react";
 
 /**
@@ -54,6 +58,7 @@ export default function Home() {
 
   // --- États pour les fenêtres modales de confirmation ---
   const [showTimeModal, setShowTimeModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
   const [showPriceModal, setShowPriceModal] = useState(false);
   const [showPhoneModal, setShowPhoneModal] = useState(false);
 
@@ -1416,17 +1421,7 @@ export default function Home() {
               <div className="pt-6 success-animate space-y-3">
                 <button 
                   type="button"
-                  onClick={() => {
-                    if (navigator.share) {
-                      navigator.share({
-                        title: recapData?.nom || 'Événement',
-                        text: 'Prends ton pass pour mon événement !',
-                        url: links?.public
-                      }).catch(console.error);
-                    } else {
-                      copyToClipboard(links?.public || "", "public");
-                    }
-                  }}
+                  onClick={() => setShowShareModal(true)}
                   className="w-full bg-[#84CC16] text-black hover:bg-[#a3e635] font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 border-0 text-sm shadow-[0_0_15px_rgba(132,204,22,0.3)]"
                 >
                   <Sparkles className="h-5 w-5" /> Partager l'événement
@@ -1443,6 +1438,59 @@ export default function Home() {
           )}
         </div>
       </main>
+
+      {/* Share Modal */}
+      {showShareModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/80 backdrop-blur-sm">
+          <div className="absolute inset-0" onClick={() => setShowShareModal(false)} />
+          <div className="relative w-full max-w-sm rounded-[30px] p-6 space-y-6 shadow-2xl z-10 border border-white/20" style={{ background: "rgba(255, 255, 255, 0.05)", backdropFilter: "blur(20px)" }}>
+            <h3 className="text-sm font-black uppercase tracking-widest text-white border-b border-white/10 pb-3 flex items-center justify-center gap-2">
+              <Share2 className="h-5 w-5 text-[#84CC16]" /> Partager l'événement
+            </h3>
+            
+            <div className="space-y-3">
+              <a 
+                href={`whatsapp://send?text=${encodeURIComponent(`Viens à ${recapData?.nom || 'mon événement'} ! Prends ton ticket ici: ${links?.public}`)}`}
+                className="w-full bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 text-xs"
+              >
+                <MessageCircle className="h-4 w-4" /> Envoyer sur WhatsApp
+              </a>
+              
+              <a 
+                href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`Viens à ${recapData?.nom || 'mon événement'} ! Prends ton ticket ici:`)}&url=${encodeURIComponent(links?.public || "")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full bg-[#1DA1F2] hover:bg-[#1a91da] text-white font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 text-xs"
+              >
+                <Twitter className="h-4 w-4" /> Partager sur Twitter
+              </a>
+
+              <a 
+                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(links?.public || "")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full bg-[#1877F2] hover:bg-[#166fe5] text-white font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 text-xs"
+              >
+                <Facebook className="h-4 w-4" /> Partager sur Facebook
+              </a>
+            </div>
+
+            <div className="pt-4 border-t border-white/10 space-y-2">
+              <div className="bg-black/40 p-3 rounded-xl border border-white/5">
+                <p className="text-[10px] text-gray-500 uppercase font-bold mb-1">Lien direct</p>
+                <p className="text-xs font-mono text-gray-300 truncate">{links?.public}</p>
+              </div>
+            </div>
+
+            <button 
+              onClick={() => setShowShareModal(false)}
+              className="w-full bg-white/10 hover:bg-white/20 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-widest transition-all border-0 mt-4"
+            >
+              Fermer
+            </button>
+          </div>
+        </div>
+      )}
     </>
   );
 }

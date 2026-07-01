@@ -125,11 +125,27 @@ def get_public_event(token_public: str, db: Session = Depends(get_db)):
             "heure_fin": s.heure_fin
         })
 
+    public_tickets = db.query(models.Ticket).filter(
+        models.Ticket.evenement_id == evenement.id,
+        models.Ticket.is_public == True,
+        models.Ticket.statut.in_(["paid", "valide", "scanned", "boisson_recuperee"])
+    ).all()
+    
+    public_guests = []
+    for t in public_tickets:
+        public_guests.append({
+            "prenom": t.prenom_acheteur,
+            "nom_initial": t.nom_acheteur[0].upper() + "." if t.nom_acheteur else "",
+            "reseau_social": t.reseau_social,
+            "plateforme_reseau": t.plateforme_reseau
+        })
+
     return {
         "nom": evenement.nom,
         "lieu": evenement.lieu,
         "sessions": sessions_response,
         "categories": cats_response,
+        "public_guests": public_guests,
         "description_ambiance": evenement.description_ambiance,
         "url_affiche": evenement.url_affiche
     }
@@ -178,6 +194,7 @@ def buy_ticket(token_public: str, request: schemas.TicketBuyRequest, db: Session
                 prenom_acheteur=request.prenom_acheteur,
                 telephone_acheteur=request.telephone_acheteur,
                 reseau_social=request.reseau_social,
+                plateforme_reseau=request.plateforme_reseau,
                 is_public=request.is_public,
                 statut="pending",
                 reference=f"{ref}-{ticket_counter}"
@@ -321,7 +338,9 @@ def get_admin_event(token_admin: str, db: Session = Depends(get_db)):
             "prenom": g.prenom_acheteur,
             "categorie": g.categorie.nom if g.categorie else "N/A",
             "statut": g.statut,
-            "suggestion_chanson": g.suggestion_chanson
+            "suggestion_chanson": g.suggestion_chanson,
+            "reseau_social": g.reseau_social,
+            "plateforme_reseau": g.plateforme_reseau
         })
 
     cats_response = []
@@ -362,6 +381,8 @@ def get_admin_event(token_admin: str, db: Session = Depends(get_db)):
         "tickets_sold": tickets_sold,
         "tickets_remaining": max(0, total_jauge - tickets_sold),
         "token_public": lien.token_public,
+        "token_admin": lien.token_admin,
+        "token_portier": lien.token_portier,
         "guests": guest_list
     }
 

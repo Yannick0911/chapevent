@@ -18,7 +18,9 @@ import {
   CheckCircle2, 
   ArrowRight,
   Info,
-  User
+  User,
+  Instagram,
+  Ghost
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import html2canvas from "html2canvas";
@@ -47,6 +49,12 @@ interface EventDetails {
   categories: CategorieBillet[];
   description_ambiance: string | null;
   url_affiche: string | null;
+  public_guests?: {
+    prenom: string;
+    nom_initial: string;
+    reseau_social: string | null;
+    plateforme_reseau: string | null;
+  }[];
 }
 
 interface TicketDetails {
@@ -92,6 +100,7 @@ export default function PublicVibePage() {
   const [phoneVal, setPhoneVal] = useState("");
   const [achats, setAchats] = useState<{[key: number]: number}>({});
   const [reseauSocial, setReseauSocial] = useState("");
+  const [plateformeReseau, setPlateformeReseau] = useState("instagram");
   const [isPublic, setIsPublic] = useState(false);
   const [buying, setBuying] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -285,6 +294,7 @@ export default function PublicVibePage() {
           prenom_acheteur: prenom,
           telephone_acheteur: waveNum,
           reseau_social: reseauSocial || null,
+          plateforme_reseau: reseauSocial ? plateformeReseau : null,
           is_public: isPublic,
           achats: payloadAchats
         })
@@ -621,15 +631,33 @@ export default function PublicVibePage() {
 
                 <div className="pt-2">
                   <label className="block text-[9px] font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Pseudo Réseau Social (Optionnel)</label>
-                  <input 
-                    type="text" 
-                    value={reseauSocial}
-                    onChange={(e) => setReseauSocial(e.target.value)}
-                    onFocus={handleInputFocus}
-                    onBlur={handleInputBlur}
-                    placeholder="@mon_pseudo"
-                    className="w-full bg-white/5 border border-white/10 rounded-xl py-2 px-3 text-xs text-white placeholder-gray-600 focus:outline-none"
-                  />
+                  <div className="flex gap-2">
+                    <div className="flex gap-1 bg-white/5 p-1 rounded-xl border border-white/10 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setPlateformeReseau("instagram")}
+                        className={`p-2 rounded-lg transition-colors ${plateformeReseau === "instagram" ? "bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-500 text-white" : "text-gray-500 hover:text-white"}`}
+                      >
+                        <Instagram className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPlateformeReseau("snapchat")}
+                        className={`p-2 rounded-lg transition-colors ${plateformeReseau === "snapchat" ? "bg-yellow-400 text-black" : "text-gray-500 hover:text-white"}`}
+                      >
+                        <Ghost className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <input 
+                      type="text" 
+                      value={reseauSocial}
+                      onChange={(e) => setReseauSocial(e.target.value)}
+                      onFocus={handleInputFocus}
+                      onBlur={handleInputBlur}
+                      placeholder="@mon_pseudo"
+                      className="flex-1 bg-white/5 border border-white/10 rounded-xl py-2 px-3 text-xs text-white placeholder-gray-600 focus:outline-none"
+                    />
+                  </div>
                   <div className="flex items-center gap-2 mt-3">
                     <input 
                       type="checkbox" 
@@ -643,6 +671,29 @@ export default function PublicVibePage() {
                     </label>
                   </div>
                 </div>
+
+                {event?.public_guests && event.public_guests.length > 0 && (
+                  <div className="pt-4 border-t border-white/5 mt-4">
+                    <span className="text-[9px] text-gray-500 uppercase tracking-widest font-bold block mb-3 flex items-center gap-1">
+                      <Flame className="h-3 w-3 text-[#84CC16]" /> Déjà dans la vibe ({event.public_guests.length})
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {event.public_guests.map((guest, idx) => (
+                        <div key={idx} className="flex items-center gap-1.5 bg-black/40 border border-white/10 rounded-full py-1 px-2.5">
+                          {guest.plateforme_reseau === "snapchat" ? (
+                            <Ghost className="h-3 w-3 text-yellow-400" />
+                          ) : (
+                            <Instagram className="h-3 w-3 text-pink-500" />
+                          )}
+                          <span className="text-[10px] text-gray-300 font-medium">{guest.prenom} {guest.nom_initial}</span>
+                          {guest.reseau_social && (
+                            <span className="text-[9px] text-gray-500 italic">{guest.reseau_social}</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Sticky Buy Button */}
                 <div className="pt-4">

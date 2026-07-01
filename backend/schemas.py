@@ -66,6 +66,7 @@ class TicketBuyRequest(BaseModel):
     prenom_acheteur: str
     telephone_acheteur: str
     reseau_social: Optional[str] = None
+    plateforme_reseau: Optional[str] = None
     is_public: bool = False
     achats: list[TicketPurchaseItem]
 
@@ -99,6 +100,12 @@ class CategorieBilletResponse(BaseModel):
     class Config:
         from_attributes = True
 
+class PublicGuestResponse(BaseModel):
+    prenom: str
+    nom_initial: str
+    reseau_social: Optional[str] = None
+    plateforme_reseau: Optional[str] = None
+
 class PublicEventDetails(BaseModel):
     """
     Schéma englobant les détails publics d'un événement, exposés à l'acheteur.
@@ -108,6 +115,7 @@ class PublicEventDetails(BaseModel):
     lieu: str
     sessions: list[SessionEventResponse]
     categories: list[CategorieBilletResponse]
+    public_guests: list[PublicGuestResponse]
     description_ambiance: Optional[str] = None
     url_affiche: Optional[str] = None
 

@@ -18,7 +18,13 @@ import {
   FileCheck,
   Zap,
   Info,
-  Phone
+  Phone,
+  Share2,
+  Instagram,
+  Ghost,
+  MessageCircle,
+  Facebook,
+  Twitter
 } from "lucide-react";
 
 interface CategorieBillet {
@@ -35,7 +41,11 @@ interface Guest {
   prenom: string;
   categorie: string;
   statut: string;
+  categorie: string;
+  statut: string;
   suggestion_chanson: string | null;
+  reseau_social: string | null;
+  plateforme_reseau: string | null;
 }
 interface SessionEvent {
   id: number;
@@ -56,7 +66,10 @@ interface AdminEventDetails {
   solde_virtuel: number;
   tickets_sold: number;
   tickets_remaining: number;
+  tickets_remaining: number;
   token_public: string;
+  token_admin: string;
+  token_portier: string;
   guests: Guest[];
 }
 
@@ -91,6 +104,9 @@ export default function OrganizerDashboard() {
 
   // Info modal state
   const [showInfosModal, setShowInfosModal] = useState(false);
+  
+  // Share modal state
+  const [showShareModal, setShowShareModal] = useState(false);
 
   const getApiUrl = () => {
     if (typeof window === "undefined") {
@@ -287,12 +303,20 @@ export default function OrganizerDashboard() {
             {event.nom}
           </h1>
         </div>
-        <button 
-          onClick={() => router.push(`/vibe/${event.token_public}`)}
-          className="bg-white/5 border border-white/10 hover:bg-white/15 px-4 py-2 rounded-2xl text-[10px] uppercase font-black tracking-widest text-[#06B6D4] transition-all"
-        >
-          Billetterie
-        </button>
+        <div className="flex flex-col gap-2">
+          <button 
+            onClick={() => router.push(`/vibe/${event.token_public}`)}
+            className="bg-white/5 border border-white/10 hover:bg-white/15 px-4 py-2 rounded-2xl text-[10px] uppercase font-black tracking-widest text-[#06B6D4] transition-all"
+          >
+            Billetterie
+          </button>
+          <button 
+            onClick={() => setShowShareModal(true)}
+            className="bg-[#84CC16]/10 border border-[#84CC16]/20 hover:bg-[#84CC16]/20 px-4 py-2 rounded-2xl text-[10px] uppercase font-black tracking-widest text-[#84CC16] transition-all flex items-center justify-center gap-1"
+          >
+            <Share2 className="h-3 w-3" /> Partager
+          </button>
+        </div>
       </div>
 
       {/* Dynamic contents - locked/blurred if KYC is required */}
@@ -433,6 +457,16 @@ export default function OrganizerDashboard() {
                     <p className="text-gray-300 text-xs italic">"{guest.suggestion_chanson}"</p>
                   </div>
                 )}
+                {guest.reseau_social && (
+                  <div className="flex items-center gap-1.5 mt-1">
+                    {guest.plateforme_reseau === "snapchat" ? (
+                      <Ghost className="h-3 w-3 text-yellow-400" />
+                    ) : (
+                      <Instagram className="h-3 w-3 text-pink-500" />
+                    )}
+                    <span className="text-[10px] text-gray-400 font-medium">{guest.reseau_social}</span>
+                  </div>
+                )}
               </div>
             ))}
             {event.guests.length === 0 && (
@@ -571,6 +605,59 @@ export default function OrganizerDashboard() {
             <button 
               onClick={() => setShowInfosModal(false)}
               className="w-full bg-white/10 hover:bg-white/20 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-widest transition-all border-0"
+            >
+              Fermer
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Share Modal */}
+      {showShareModal && event && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center p-6 bg-black/80 backdrop-blur-sm">
+          <div className="absolute inset-0" onClick={() => setShowShareModal(false)} />
+          <div style={glassStyle} className="relative w-full max-w-sm rounded-[30px] p-6 space-y-6 shadow-2xl z-10 border border-white/20">
+            <h3 className="text-sm font-black uppercase tracking-widest text-white border-b border-white/10 pb-3 flex items-center justify-center gap-2">
+              <Share2 className="h-5 w-5 text-[#84CC16]" /> Partager l'événement
+            </h3>
+            
+            <div className="space-y-3">
+              <a 
+                href={`whatsapp://send?text=${encodeURIComponent(`Viens à ${event.nom} ! Prends ton ticket ici: ${typeof window !== 'undefined' ? window.location.origin : ''}/vibe/${event.token_public}`)}`}
+                className="w-full bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 text-xs"
+              >
+                <MessageCircle className="h-4 w-4" /> Envoyer sur WhatsApp
+              </a>
+              
+              <a 
+                href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`Viens à ${event.nom} ! Prends ton ticket ici:`)}&url=${encodeURIComponent(`${typeof window !== 'undefined' ? window.location.origin : ''}/vibe/${event.token_public}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full bg-[#1DA1F2] hover:bg-[#1a91da] text-white font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 text-xs"
+              >
+                <Twitter className="h-4 w-4" /> Partager sur Twitter
+              </a>
+
+              <a 
+                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`${typeof window !== 'undefined' ? window.location.origin : ''}/vibe/${event.token_public}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full bg-[#1877F2] hover:bg-[#166fe5] text-white font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 text-xs"
+              >
+                <Facebook className="h-4 w-4" /> Partager sur Facebook
+              </a>
+            </div>
+
+            <div className="pt-4 border-t border-white/10 space-y-2">
+              <div className="bg-black/40 p-3 rounded-xl border border-white/5">
+                <p className="text-[10px] text-gray-500 uppercase font-bold mb-1">Lien direct</p>
+                <p className="text-xs font-mono text-gray-300 truncate">{`${typeof window !== 'undefined' ? window.location.origin : ''}/vibe/${event.token_public}`}</p>
+              </div>
+            </div>
+
+            <button 
+              onClick={() => setShowShareModal(false)}
+              className="w-full bg-white/10 hover:bg-white/20 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-widest transition-all border-0 mt-4"
             >
               Fermer
             </button>
