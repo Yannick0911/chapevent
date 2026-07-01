@@ -52,18 +52,24 @@ class EvenementResponse(BaseModel):
         from_attributes = True
 
 
+class TicketPurchaseItem(BaseModel):
+    """Schéma d'un élément du panier."""
+    categorie_id: int
+    quantite: int = 1
+
 class TicketBuyRequest(BaseModel):
     """
     Schéma de validation pour la requête d'achat de billets.
     Nettoie également les entrées utilisateur contre les XSS.
     """
-    categorie_id: int
     nom_acheteur: str
     prenom_acheteur: str
     telephone_acheteur: str
-    quantite: int = 1
+    reseau_social: Optional[str] = None
+    is_public: bool = False
+    achats: list[TicketPurchaseItem]
 
-    @field_validator('nom_acheteur', 'prenom_acheteur', mode='before')
+    @field_validator('nom_acheteur', 'prenom_acheteur', 'reseau_social', mode='before')
     @classmethod
     def clean_strings(cls, v):
         if isinstance(v, str):

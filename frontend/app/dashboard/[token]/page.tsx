@@ -302,7 +302,7 @@ export default function OrganizerDashboard() {
         <div className="text-center stagger-item space-y-1">
           <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">Solde disponible</p>
           <div 
-            className="text-8xl font-black text-white tracking-tighter leading-none"
+            className="text-6xl font-black text-white tracking-tighter leading-none"
             style={{
               filter: "drop-shadow(0 0 20px rgba(132, 204, 22, 0.45))",
               textShadow: "0 0 30px rgba(132, 204, 22, 0.2)"

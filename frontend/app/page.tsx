@@ -89,6 +89,7 @@ export default function Home() {
   const addCategory = () => setCategories([...categories, { nom: "", prix: "", quantite_max: "" }]);
   const updateCategory = (idx: number, field: string, val: string) => {
     const newCats = [...categories];
+    if (field === 'nom') val = val.toUpperCase();
     newCats[idx] = { ...newCats[idx], [field]: val };
     setCategories(newCats);
   };
@@ -1412,7 +1413,24 @@ export default function Home() {
                 ))}
               </div>
 
-              <div className="pt-6 success-animate">
+              <div className="pt-6 success-animate space-y-3">
+                <button 
+                  type="button"
+                  onClick={() => {
+                    if (navigator.share) {
+                      navigator.share({
+                        title: recapData?.nom || 'Événement',
+                        text: 'Prends ton pass pour mon événement !',
+                        url: links?.public
+                      }).catch(console.error);
+                    } else {
+                      copyToClipboard(links?.public || "", "public");
+                    }
+                  }}
+                  className="w-full bg-[#84CC16] text-black hover:bg-[#a3e635] font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 border-0 text-sm shadow-[0_0_15px_rgba(132,204,22,0.3)]"
+                >
+                  <Sparkles className="h-5 w-5" /> Partager l'événement
+                </button>
                 <button 
                   onClick={() => router.push(new URL(links?.admin || "").pathname)}
                   className="w-full bg-white text-black hover:bg-gray-200 font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 border-0 text-sm"

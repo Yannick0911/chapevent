@@ -91,6 +91,8 @@ class Ticket(Base):
     nom_acheteur = Column(String, nullable=False)
     prenom_acheteur = Column(String, nullable=False)
     telephone_acheteur = Column(String, nullable=False)
+    reseau_social = Column(String, nullable=True)
+    is_public = Column(Boolean, default=False, nullable=False)
     url_selfie = Column(String, nullable=True)
     suggestion_chanson = Column(String, nullable=True)
     options_ajoutees = Column(JSON, nullable=True)

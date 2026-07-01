@@ -150,31 +150,41 @@ def buy_ticket(token_public: str, request: schemas.TicketBuyRequest, db: Session
     if not evenement:
         raise HTTPException(status_code=404, detail="Événement introuvable")
 
-    cat = db.query(models.CategorieBillet).filter(models.CategorieBillet.id == request.categorie_id).first()
-    if not cat or cat.evenement_id != evenement.id:
-        raise HTTPException(status_code=400, detail="Catégorie de billet invalide")
+    if not request.achats:
+        raise HTTPException(status_code=400, detail="Panier vide")
 
-    tickets_sold = db.query(models.Ticket).filter(
-        models.Ticket.categorie_id == cat.id,
-        models.Ticket.statut.in_(["paid", "valide", "scanned", "boisson_recuperee"])
-    ).count()
-
-    if tickets_sold >= cat.quantite_max:
-        raise HTTPException(status_code=400, detail="Guichet fermé pour cette catégorie, plus de places disponibles !")
-
-    # Create Tickets with 'pending' status
     ref = str(uuid.uuid4())
-    for i in range(request.quantite):
-        db_ticket = models.Ticket(
-            evenement_id=evenement.id,
-            categorie_id=cat.id,
-            nom_acheteur=request.nom_acheteur,
-            prenom_acheteur=request.prenom_acheteur,
-            telephone_acheteur=request.telephone_acheteur,
-            statut="pending",
-            reference=f"{ref}-{i+1}" if request.quantite > 1 else ref
-        )
-        db.add(db_ticket)
+    ticket_counter = 1
+
+    for achat in request.achats:
+        cat = db.query(models.CategorieBillet).filter(models.CategorieBillet.id == achat.categorie_id).first()
+        if not cat or cat.evenement_id != evenement.id:
+            raise HTTPException(status_code=400, detail=f"Catégorie de billet invalide: {achat.categorie_id}")
+
+        tickets_sold = db.query(models.Ticket).filter(
+            models.Ticket.categorie_id == cat.id,
+            models.Ticket.statut.in_(["paid", "valide", "scanned", "boisson_recuperee"])
+        ).count()
+
+        if tickets_sold + achat.quantite > cat.quantite_max:
+            raise HTTPException(status_code=400, detail=f"Guichet fermé ou stock insuffisant pour la catégorie {cat.nom}")
+
+        # Create Tickets with 'pending' status
+        for _ in range(achat.quantite):
+            db_ticket = models.Ticket(
+                evenement_id=evenement.id,
+                categorie_id=cat.id,
+                nom_acheteur=request.nom_acheteur,
+                prenom_acheteur=request.prenom_acheteur,
+                telephone_acheteur=request.telephone_acheteur,
+                reseau_social=request.reseau_social,
+                is_public=request.is_public,
+                statut="pending",
+                reference=f"{ref}-{ticket_counter}"
+            )
+            db.add(db_ticket)
+            ticket_counter += 1
+
     db.commit()
 
     # Return simulated checkout URL

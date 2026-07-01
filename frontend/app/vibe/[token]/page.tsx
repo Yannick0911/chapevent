@@ -90,11 +90,19 @@ export default function PublicVibePage() {
   const [nom, setNom] = useState("");
   const [prenom, setPrenom] = useState("");
   const [phoneVal, setPhoneVal] = useState("");
-  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
+  const [achats, setAchats] = useState<{[key: number]: number}>({});
+  const [reseauSocial, setReseauSocial] = useState("");
+  const [isPublic, setIsPublic] = useState(false);
   const [buying, setBuying] = useState(false);
-  const [quantite, setQuantite] = useState<number>(1);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showPosterModal, setShowPosterModal] = useState(false);
+
+  const totalAmount = event ? Object.entries(achats).reduce((acc, [id, qte]) => {
+    const cat = event.categories.find(c => c.id === parseInt(id));
+    return acc + (cat ? cat.prix * qte : 0);
+  }, 0) : 0;
+
+  const totalTickets = Object.values(achats).reduce((acc, val) => acc + val, 0);
 
   // Simulated payment state
   const [showPaymentSim, setShowPaymentSim] = useState(false);
@@ -253,13 +261,18 @@ export default function PublicVibePage() {
       return;
     }
 
-    if (!selectedCategoryId) {
-      setErrorMsg("Veuillez sélectionner une catégorie de billet.");
+    const totalT = Object.values(achats).reduce((acc, val) => acc + val, 0);
+    if (totalT === 0) {
+      setErrorMsg("Veuillez sélectionner au moins un billet.");
       return;
     }
 
     setBuying(true);
     const waveNum = "+225" + phoneVal.replace(/\s/g, "");
+    
+    const payloadAchats = Object.entries(achats)
+      .filter(([_, qte]) => qte > 0)
+      .map(([id, qte]) => ({ categorie_id: parseInt(id), quantite: qte }));
 
     try {
       const res = await fetch(`${API_URL}/events/${token}/buy`, {
@@ -268,11 +281,12 @@ export default function PublicVibePage() {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          categorie_id: selectedCategoryId,
           nom_acheteur: nom,
           prenom_acheteur: prenom,
           telephone_acheteur: waveNum,
-          quantite: quantite
+          reseau_social: reseauSocial || null,
+          is_public: isPublic,
+          achats: payloadAchats
         })
       });
 
@@ -503,24 +517,40 @@ export default function PublicVibePage() {
             {/* Category Selection & Price Section */}
             <div className="px-6 mt-6 space-y-4 stagger-item">
               <div>
-                <span className="text-[9px] text-gray-500 uppercase tracking-widest font-bold block mb-2">Choisir une catégorie</span>
+                <span className="text-[9px] text-gray-500 uppercase tracking-widest font-bold block mb-2">Choisir vos billets</span>
                 <div className="grid gap-2">
                   {event.categories.map(cat => {
-                    const isSelected = selectedCategoryId === cat.id;
+                    const qte = achats[cat.id] || 0;
                     const isSoldOut = cat.tickets_remaining <= 0;
+                    const isSelected = qte > 0;
                     return (
                       <div 
                         key={cat.id}
-                        onClick={() => !isSoldOut && setSelectedCategoryId(cat.id)}
-                        className={`p-3 rounded-xl border flex justify-between items-center transition-all ${isSoldOut ? 'opacity-50 cursor-not-allowed bg-white/5 border-white/5' : isSelected ? 'bg-[#84CC16]/10 border-[#84CC16] shadow-[0_0_15px_rgba(132,204,22,0.2)] cursor-pointer' : 'bg-white/5 border-white/10 hover:border-white/30 cursor-pointer'}`}
+                        className={`p-3 rounded-xl border flex justify-between items-center transition-all ${isSoldOut ? 'opacity-50 cursor-not-allowed bg-white/5 border-white/5' : isSelected ? 'bg-[#84CC16]/10 border-[#84CC16] shadow-[0_0_15px_rgba(132,204,22,0.2)]' : 'bg-white/5 border-white/10 hover:border-white/30'}`}
                       >
-                        <div>
+                        <div className="flex-1">
                           <h4 className={`font-bold text-sm ${isSelected ? 'text-[#84CC16]' : 'text-white'}`}>{cat.nom}</h4>
                           <p className="text-[10px] text-gray-400 mt-0.5">{cat.tickets_remaining} places restantes</p>
+                          <div className={`font-black mt-1 ${isSelected ? 'text-[#84CC16]' : 'text-white'}`}>
+                            {cat.prix === 0 ? "GRATUIT" : `${cat.prix} FCFA`}
+                          </div>
                         </div>
-                        <div className={`font-black ${isSelected ? 'text-[#84CC16]' : 'text-white'}`}>
-                          {cat.prix === 0 ? "GRATUIT" : `${cat.prix} FCFA`}
-                        </div>
+                        
+                        {!isSoldOut && (
+                          <div className="flex items-center gap-3 bg-black/40 border border-white/10 rounded-xl p-1.5 w-fit">
+                            <button 
+                              type="button" 
+                              onClick={() => setAchats(prev => ({...prev, [cat.id]: Math.max(0, (prev[cat.id] || 0) - 1)}))}
+                              className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center font-bold text-white hover:bg-white/20"
+                            >-</button>
+                            <span className="w-4 text-center text-xs font-bold">{qte}</span>
+                            <button 
+                              type="button" 
+                              onClick={() => setAchats(prev => ({...prev, [cat.id]: Math.min(cat.tickets_remaining, (prev[cat.id] || 0) + 1)}))}
+                              className="w-7 h-7 rounded-lg bg-[#84CC16]/20 text-[#84CC16] flex items-center justify-center font-bold hover:bg-[#84CC16]/30"
+                            >+</button>
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -540,22 +570,6 @@ export default function PublicVibePage() {
             {/* Quick checkout form */}
             <div className="px-6 mt-6 stagger-item">
               <form ref={formRef} onSubmit={handleCheckout} className="space-y-4">
-                <div className="mb-4">
-                  <label className="block text-[9px] font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Quantité (Max 5)</label>
-                  <div className="flex items-center gap-3 bg-white/5 border border-white/10 rounded-xl p-2 w-fit">
-                    <button 
-                      type="button" 
-                      onClick={() => setQuantite(Math.max(1, quantite - 1))}
-                      className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center font-bold text-white hover:bg-white/20"
-                    >-</button>
-                    <span className="w-6 text-center text-sm font-bold">{quantite}</span>
-                    <button 
-                      type="button" 
-                      onClick={() => setQuantite(Math.min(5, quantite + 1))}
-                      className="w-8 h-8 rounded-lg bg-[#84CC16]/20 text-[#84CC16] flex items-center justify-center font-bold hover:bg-[#84CC16]/30"
-                    >+</button>
-                  </div>
-                </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[9px] font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Prénom</label>
@@ -605,6 +619,31 @@ export default function PublicVibePage() {
                   </div>
                 </div>
 
+                <div className="pt-2">
+                  <label className="block text-[9px] font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Pseudo Réseau Social (Optionnel)</label>
+                  <input 
+                    type="text" 
+                    value={reseauSocial}
+                    onChange={(e) => setReseauSocial(e.target.value)}
+                    onFocus={handleInputFocus}
+                    onBlur={handleInputBlur}
+                    placeholder="@mon_pseudo"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl py-2 px-3 text-xs text-white placeholder-gray-600 focus:outline-none"
+                  />
+                  <div className="flex items-center gap-2 mt-3">
+                    <input 
+                      type="checkbox" 
+                      id="isPublic"
+                      checked={isPublic}
+                      onChange={(e) => setIsPublic(e.target.checked)}
+                      className="w-4 h-4 rounded bg-white/5 border-white/10 text-[#84CC16] focus:ring-[#84CC16] focus:ring-offset-0"
+                    />
+                    <label htmlFor="isPublic" className="text-[10px] text-gray-400 cursor-pointer">
+                      Rendre mon achat public avec mon pseudo pour hyper l'événement
+                    </label>
+                  </div>
+                </div>
+
                 {/* Sticky Buy Button */}
                 <div className="pt-4">
                   <button 
@@ -614,7 +653,7 @@ export default function PublicVibePage() {
                     onMouseLeave={handleButtonMouseLeave}
                     className="w-full bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-2xl transition-all flex items-center justify-center gap-2 group border-0 text-sm disabled:opacity-50"
                   >
-                    {buying ? "Réservation..." : selectedCategoryId ? `Payer ${(event.categories.find(c => c.id === selectedCategoryId)?.prix || 0) * quantite} FCFA` : "Prendre mon ticket" } 
+                    {buying ? "Réservation..." : totalTickets > 0 ? `Payer ${totalAmount} FCFA` : "Prendre mon ticket" } 
                     <Zap className="h-4 w-4 text-black shrink-0" />
                   </button>
                 </div>
@@ -748,7 +787,7 @@ export default function PublicVibePage() {
               <div className="flex justify-between border-t border-white/5 pt-2">
                 <span className="text-gray-400">Montant à régler :</span>
                 <span className="font-bold text-[#84CC16]">
-                  {selectedCategoryId ? (event.categories.find(c => c.id === selectedCategoryId)?.prix || 0) * quantite : 0} FCFA
+                  {totalAmount} FCFA
                 </span>
               </div>
             </div>
