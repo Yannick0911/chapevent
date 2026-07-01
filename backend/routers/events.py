@@ -44,7 +44,6 @@ def create_event(
     url_affiche = None
     if affiche and affiche.filename:
         os.makedirs("uploads", exist_ok=True)
-        import os.path
         file_ext = os.path.splitext(affiche.filename)[1]
         file_name = f"{uuid.uuid4()}{file_ext}"
         file_path = os.path.join("uploads", file_name)
