@@ -49,9 +49,11 @@ services:
       - SERVER_URL=http://localhost:8080
       - AUTHENTICATION_TYPE=apikey
       - AUTHENTICATION_API_KEY=secret_key
+      - DATABASE_PROVIDER=postgresql
+      - DATABASE_CONNECTION_URI=postgresql://admin:admin_password@db:5432/chapevent_db?schema=public
 
   evolution-manager:
-    image: evoapicloud/evolution-manager:latest
+    image: evoapicloud/evolution-manager:v2.0.0
     container_name: chapevent-evolution-manager
     restart: always
     ports:
