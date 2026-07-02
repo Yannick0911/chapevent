@@ -50,7 +50,7 @@ services:
       - AUTHENTICATION_TYPE=apikey
       - AUTHENTICATION_API_KEY=secret_key
       - DATABASE_PROVIDER=postgresql
-      - DATABASE_CONNECTION_URI=postgresql://admin:admin_password@db:5432/chapevent_db?schema=public
+      - DATABASE_CONNECTION_URI=postgresql://admin:admin_password@db:5432/chapevent_db?schema=evolution
 
   evolution-manager:
     image: evoapicloud/evolution-manager:v2.0.0
