@@ -79,6 +79,25 @@ export default function Home() {
   const [showDresscode, setShowDresscode] = useState(false);
   const dresscodeRef = useRef<HTMLDivElement>(null);
 
+  const [recoverPhone, setRecoverPhone] = useState("");
+  const [recoverStatus, setRecoverStatus] = useState<"idle"|"loading"|"success"|"error">("idle");
+
+  const handleRecover = async () => {
+    if(!recoverPhone) return;
+    setRecoverStatus("loading");
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/events/recover`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ phone: recoverPhone.replace(/\s+/g, "") })
+      });
+      if(res.ok) setRecoverStatus("success");
+      else setRecoverStatus("error");
+    } catch {
+      setRecoverStatus("error");
+    }
+  };
+
   // Sticker rotation & selection states for badges
   const [activePrice, setActivePrice] = useState<number | null>(null);
   const [activeNeighborhood, setActiveNeighborhood] = useState<string | null>(null);
@@ -806,6 +825,36 @@ export default function Home() {
                     <div className="text-left"><p className="text-[10px] text-white font-bold uppercase truncate max-w-[80px]">{v.name}</p><p className="text-[8px] text-gray-500">Billetterie</p></div>
                   </button>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {!success && step === 1 && (
+            <div className="mb-6 animate-item px-2 mt-2">
+              <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold mb-3 flex items-center justify-center gap-1">
+                <Info className="h-3 w-3" /> Accès perdu ?
+              </span>
+              <div className="flex flex-col gap-2 items-center">
+                <input 
+                  type="tel" 
+                  placeholder="Numéro de téléphone (+225...)" 
+                  value={recoverPhone}
+                  onChange={(e) => setRecoverPhone(e.target.value)}
+                  className="w-full max-w-[200px] bg-white/5 border border-white/10 rounded-xl py-2 px-3 text-xs text-white placeholder-gray-500 text-center focus:outline-none focus:border-[#84CC16]"
+                />
+                <button 
+                  onClick={handleRecover}
+                  disabled={recoverStatus === "loading"}
+                  className="bg-white/10 hover:bg-white/20 text-white font-bold py-2 px-4 rounded-xl text-xs transition-all border-0 disabled:opacity-50"
+                >
+                  {recoverStatus === "loading" ? "Envoi..." : "Récupérer mes liens"}
+                </button>
+                {recoverStatus === "success" && (
+                  <p className="text-[#84CC16] text-[10px] text-center mt-1">Si le numero est connu, vos liens d'acces viennent de vous etre envoyes sur WhatsApp !</p>
+                )}
+                {recoverStatus === "error" && (
+                  <p className="text-red-500 text-[10px] text-center mt-1">Une erreur est survenue.</p>
+                )}
               </div>
             </div>
           )}

@@ -1,5 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Response, Request, Header, Form, File, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, status, Response, Request, Header, Form, File, UploadFile, BackgroundTasks
 from sqlalchemy.orm import Session
+from pydantic import BaseModel
+from backend.services.whatsapp import send_whatsapp_message
 import secrets
 import uuid
 import hmac
@@ -174,7 +176,7 @@ def get_public_event(token_public: str, db: Session = Depends(get_db)):
 
 
 @router.post("/{token_public}/buy")
-def buy_ticket(token_public: str, request: schemas.TicketBuyRequest, db: Session = Depends(get_db)):
+def buy_ticket(token_public: str, request: schemas.TicketBuyRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     """
     Initie le processus d'achat de billets.
     Vérifie la jauge, crée les tickets en base avec le statut 'pending', et renvoie
@@ -239,11 +241,38 @@ def buy_ticket(token_public: str, request: schemas.TicketBuyRequest, db: Session
         })
 
     # Return simulated checkout URL along with all tickets
+    for t in tickets_crees:
+        message = f"Merci pour votre achat ! Votre ticket pour l'evenement est valide. Code court : {t.reference}. Lien unique pour acceder a votre billet et le presenter au portier : http://localhost:3000/ticket/{t.reference}"
+        background_tasks.add_task(send_whatsapp_message, t.telephone_acheteur, message)
+
     return {
         "reference": ref,
         "payment_url": f"http://localhost:3000/pay-simulate?reference={ref}&token={token_public}",
         "tickets": tickets_list
     }
+
+class RecoverRequest(BaseModel):
+    phone: str
+
+@router.post("/recover")
+def recover_access(request: RecoverRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    phone = request.phone
+
+    # Organisateur
+    events = db.query(models.Evenement).filter(models.Evenement.telephone_organisateur == phone).all()
+    for ev in events:
+        lien = db.query(models.LienAcces).filter(models.LienAcces.evenement_id == ev.id).first()
+        if lien:
+            msg_admin = f"Voici le lien d'administration secret de votre evenement : http://localhost:3000/dashboard/{lien.token_admin}"
+            background_tasks.add_task(send_whatsapp_message, phone, msg_admin)
+
+    # Acheteur
+    tickets = db.query(models.Ticket).filter(models.Ticket.telephone_acheteur == phone).all()
+    for t in tickets:
+        msg_ticket = f"Voici votre ticket pour l'evenement. Code court : {t.reference}. Lien : http://localhost:3000/ticket/{t.reference}"
+        background_tasks.add_task(send_whatsapp_message, phone, msg_ticket)
+
+    return {"message": "Si le numero est connu, vos liens d'acces viennent de vous etre envoyes sur WhatsApp !"}
 
 
 @router.post("/webhook/cinetpay")
