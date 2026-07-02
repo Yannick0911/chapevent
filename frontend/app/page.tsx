@@ -53,6 +53,18 @@ export default function Home() {
   const [links, setLinks] = useState<{ public: string; admin: string; portier: string } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   
+  const [recentPublic, setRecentPublic] = useState<any[]>([]);
+  const [recentAdmin, setRecentAdmin] = useState<any[]>([]);
+  const [recentPortier, setRecentPortier] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setRecentPublic(JSON.parse(localStorage.getItem("recent_public_vibes") || "[]"));
+      setRecentAdmin(JSON.parse(localStorage.getItem("recent_admin_vibes") || "[]"));
+      setRecentPortier(JSON.parse(localStorage.getItem("recent_portier_vibes") || "[]"));
+    }
+  }, []);
+  
   // Gestion du tunnel de création (étapes de 1 à 5)
   const [step, setStep] = useState(1);
   const [showSplash, setShowSplash] = useState(true);
@@ -769,6 +781,34 @@ export default function Home() {
             </h1>
             <p className="text-gray-400 text-xs tracking-wide">La billetterie flash sans friction d'Abidjan.</p>
           </div>
+
+          {(recentAdmin.length > 0 || recentPublic.length > 0 || recentPortier.length > 0) && !success && step === 1 && (
+            <div className="mb-6 animate-item px-2">
+              <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-bold mb-3 flex items-center justify-center gap-1">
+                <Clock className="h-3 w-3" /> Récents
+              </span>
+              <div className="flex overflow-x-auto gap-3 no-scrollbar pb-2 snap-x">
+                {recentAdmin.map((v, i) => (
+                  <button key={`adm-${i}`} onClick={() => router.push(`/dashboard/${v.token}`)} className="snap-start shrink-0 flex items-center gap-2 bg-[#84CC16]/10 border border-[#84CC16]/20 px-3 py-2 rounded-xl">
+                    <div className="bg-[#84CC16]/20 p-1 rounded-md"><Zap className="h-3 w-3 text-[#84CC16]" /></div>
+                    <div className="text-left"><p className="text-[10px] text-[#84CC16] font-bold uppercase truncate max-w-[80px]">{v.name}</p><p className="text-[8px] text-gray-500">Dashboard</p></div>
+                  </button>
+                ))}
+                {recentPortier.map((v, i) => (
+                  <button key={`prt-${i}`} onClick={() => router.push(`/scan/${v.token}`)} className="snap-start shrink-0 flex items-center gap-2 bg-[#06B6D4]/10 border border-[#06B6D4]/20 px-3 py-2 rounded-xl">
+                    <div className="bg-[#06B6D4]/20 p-1 rounded-md"><CheckCircle2 className="h-3 w-3 text-[#06B6D4]" /></div>
+                    <div className="text-left"><p className="text-[10px] text-[#06B6D4] font-bold uppercase truncate max-w-[80px]">Portier</p><p className="text-[8px] text-gray-500">Scanner</p></div>
+                  </button>
+                ))}
+                {recentPublic.map((v, i) => (
+                  <button key={`pub-${i}`} onClick={() => router.push(`/vibe/${v.token}`)} className="snap-start shrink-0 flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-2 rounded-xl">
+                    <div className="bg-white/10 p-1 rounded-md"><Flame className="h-3 w-3 text-white" /></div>
+                    <div className="text-left"><p className="text-[10px] text-white font-bold uppercase truncate max-w-[80px]">{v.name}</p><p className="text-[8px] text-gray-500">Billetterie</p></div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {!success ? (
             <form ref={formRef} onSubmit={handleSubmit} className="glass rounded-3xl overflow-y-auto no-scrollbar relative min-h-[580px] flex flex-col border border-white/5 animate-item flex-1">

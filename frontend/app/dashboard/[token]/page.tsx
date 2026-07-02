@@ -25,7 +25,8 @@ import {
   Copy,
   CheckCircle2,
   MessageCircle,
-  Facebook
+  Facebook,
+  ScanLine
 } from "lucide-react";
 
 interface CategorieBillet {
@@ -142,6 +143,12 @@ export default function OrganizerDashboard() {
       }
       const data = await res.json();
       setEvent(data);
+      if (typeof window !== "undefined") {
+        const stored = JSON.parse(localStorage.getItem("recent_admin_vibes") || "[]");
+        const filtered = stored.filter((v: any) => v.token !== token);
+        filtered.unshift({ token, name: data.nom, timestamp: Date.now() });
+        localStorage.setItem("recent_admin_vibes", JSON.stringify(filtered.slice(0, 5)));
+      }
     } catch (err: any) {
       setError(err.message || "Erreur de connexion.");
     } finally {
@@ -341,7 +348,7 @@ export default function OrganizerDashboard() {
         <img 
           src={posterUrl} 
           alt="Background" 
-          className="absolute inset-0 w-full h-full object-cover opacity-10 z-0 pointer-events-none" 
+          className="absolute inset-0 w-full h-full object-cover opacity-20 mix-blend-overlay z-0 pointer-events-none" 
           crossOrigin="anonymous" 
         />
       )}
@@ -370,17 +377,25 @@ export default function OrganizerDashboard() {
         </div>
         <div className="flex flex-col gap-2">
           <button 
-            onClick={() => router.push(`/vibe/${event.token_public}`)}
-            className="bg-white/5 border border-white/10 hover:bg-white/15 px-4 py-2 rounded-2xl text-[10px] uppercase font-black tracking-widest text-[#06B6D4] transition-all"
+            onClick={() => router.push(`/scan/${event.token_portier}`)}
+            className="bg-[#84CC16] border border-[#84CC16]/20 hover:bg-[#a3e635] px-4 py-2 rounded-2xl text-[10px] uppercase font-black tracking-widest text-black transition-all flex items-center justify-center gap-1 shadow-[0_0_15px_rgba(132,204,22,0.3)]"
           >
-            Billetterie
+            <ScanLine className="h-3 w-3" /> Scanner les tickets
           </button>
-          <button 
-            onClick={() => setShowShareModal(true)}
-            className="bg-[#84CC16]/10 border border-[#84CC16]/20 hover:bg-[#84CC16]/20 px-4 py-2 rounded-2xl text-[10px] uppercase font-black tracking-widest text-[#84CC16] transition-all flex items-center justify-center gap-1"
-          >
-            <Share2 className="h-3 w-3" /> Partager
-          </button>
+          <div className="flex gap-2 w-full">
+            <button 
+              onClick={() => router.push(`/vibe/${event.token_public}`)}
+              className="flex-1 bg-white/5 border border-white/10 hover:bg-white/15 px-4 py-2 rounded-2xl text-[10px] uppercase font-black tracking-widest text-[#06B6D4] transition-all text-center"
+            >
+              Billetterie
+            </button>
+            <button 
+              onClick={() => setShowShareModal(true)}
+              className="flex-1 bg-[#84CC16]/10 border border-[#84CC16]/20 hover:bg-[#84CC16]/20 px-4 py-2 rounded-2xl text-[10px] uppercase font-black tracking-widest text-[#84CC16] transition-all flex items-center justify-center gap-1"
+            >
+              <Share2 className="h-3 w-3" /> Partager
+            </button>
+          </div>
         </div>
       </div>
 

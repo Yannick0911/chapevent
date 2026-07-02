@@ -58,6 +58,15 @@ export default function ScanTicketPage() {
   }, []);
 
   useEffect(() => {
+    if (typeof window !== "undefined" && token) {
+      const stored = JSON.parse(localStorage.getItem("recent_portier_vibes") || "[]");
+      const filtered = stored.filter((v: any) => v.token !== token);
+      filtered.unshift({ token, name: "Scanner", timestamp: Date.now() });
+      localStorage.setItem("recent_portier_vibes", JSON.stringify(filtered.slice(0, 5)));
+    }
+  }, [token]);
+
+  useEffect(() => {
     fetchGuests();
     // Initialize scanner instance on mount
     const html5Qrcode = new Html5Qrcode("reader");

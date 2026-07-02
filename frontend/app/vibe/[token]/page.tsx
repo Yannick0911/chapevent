@@ -155,6 +155,12 @@ export default function PublicVibePage() {
         }
         const data = await res.json();
         setEvent(data);
+        if (typeof window !== "undefined") {
+          const stored = JSON.parse(localStorage.getItem("recent_public_vibes") || "[]");
+          const filtered = stored.filter((v: any) => v.token !== token);
+          filtered.unshift({ token, name: data.nom, timestamp: Date.now() });
+          localStorage.setItem("recent_public_vibes", JSON.stringify(filtered.slice(0, 5)));
+        }
       } catch (err: any) {
         setError(err.message || "Impossible de charger la vibe");
       } finally {
