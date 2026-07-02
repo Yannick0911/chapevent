@@ -511,7 +511,8 @@ def get_scan_guests(authorization: str = Header(...), db: Session = Depends(get_
             "reference": g.reference,
             "nom_acheteur": g.nom_acheteur,
             "prenom_acheteur": g.prenom_acheteur,
-            "statut": g.statut
+            "statut": g.statut,
+            "categorie": g.categorie.nom if g.categorie else "STANDARD"
         })
         
     return guest_list

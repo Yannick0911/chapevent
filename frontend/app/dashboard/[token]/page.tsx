@@ -129,9 +129,9 @@ export default function OrganizerDashboard() {
   /**
    * Récupère les données de l'événement depuis le backend FastAPI en utilisant le token admin.
    */
-  const fetchEventData = async (isPolling = false) => {
+  const fetchEventData = async (isSilent = false) => {
     try {
-      if (!isPolling) setLoading(true);
+      if (!isSilent) setLoading(true);
       const res = await fetch(`${API_URL}/events/admin/${token}`);
       if (!res.ok) {
         throw new Error("Impossible de charger les données d'administration.");
@@ -141,7 +141,7 @@ export default function OrganizerDashboard() {
     } catch (err: any) {
       setError(err.message || "Erreur de connexion.");
     } finally {
-      if (!isPolling) setLoading(false);
+      if (!isSilent) setLoading(false);
     }
   };
 
@@ -407,9 +407,15 @@ export default function OrganizerDashboard() {
             <p className="text-[9px] text-gray-400 uppercase tracking-widest font-bold mb-1">Vendus</p>
             <p className="text-xl font-black text-[#06B6D4]">{event.tickets_sold}</p>
           </div>
+          <div className="text-center flex-1 border-r border-white/10">
+            <p className="text-[9px] text-gray-400 uppercase tracking-widest font-bold mb-1">Présents</p>
+            <p className="text-xl font-black text-[#84CC16]">
+              {event.guests.filter((g: any) => g.statut === "scanned").length}
+            </p>
+          </div>
           <div className="text-center flex-1">
             <p className="text-[9px] text-gray-400 uppercase tracking-widest font-bold mb-1">Restants</p>
-            <p className="text-xl font-black text-[#84CC16]">{event.tickets_remaining}</p>
+            <p className="text-xl font-black text-white">{event.tickets_remaining}</p>
           </div>
         </div>
 

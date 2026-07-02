@@ -286,27 +286,32 @@ export default function ScanTicketPage() {
           
           <div className="flex-1 overflow-y-auto space-y-2 pr-2">
             {filteredGuests.map((g, idx) => (
-              <div key={idx} className="bg-white/5 border border-white/10 rounded-xl p-4 flex flex-col gap-3">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <p className="text-white font-black text-sm uppercase">{g.nom_acheteur} {g.prenom_acheteur}</p>
-                    <p className="text-gray-400 font-mono text-[10px]">{g.reference}</p>
+              <div key={idx} className="bg-white/5 border border-white/10 rounded-lg p-2.5 flex justify-between items-center gap-2">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="text-white font-black text-xs uppercase truncate">{g.nom_acheteur} {g.prenom_acheteur}</p>
+                    <span className={`text-[8px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded ${g.statut === 'scanned' || g.statut === 'boisson_recuperee' ? 'bg-[#F43F5E]/20 text-[#F43F5E]' : 'bg-[#06B6D4]/20 text-[#06B6D4]'}`}>
+                      {g.statut}
+                    </span>
                   </div>
-                  <span className={`text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded ${g.statut === 'scanned' || g.statut === 'boisson_recuperee' ? 'bg-[#F43F5E]/20 text-[#F43F5E]' : 'bg-[#06B6D4]/20 text-[#06B6D4]'}`}>
-                    {g.statut}
-                  </span>
+                  <p className="text-gray-400 font-mono text-[9px] mt-0.5 truncate flex items-center gap-1.5">
+                    {g.reference} <span className="text-gray-600">•</span> <span className="text-[#84CC16] font-bold">{g.categorie}</span>
+                  </p>
                 </div>
                 
                 <button 
-                  onClick={() => handleScan(g.reference)}
+                  onClick={() => {
+                    if (!window.confirm("Confirmer l'entrée pour ce ticket ?")) return;
+                    handleScan(g.reference);
+                  }}
                   disabled={processing || g.statut === 'scanned' || g.statut === 'boisson_recuperee'}
-                  className={`w-full py-3 rounded-lg text-xs uppercase font-black tracking-widest transition-all border-0 ${
+                  className={`px-3 py-1.5 rounded-md text-[9px] uppercase font-black tracking-widest transition-all border-0 whitespace-nowrap shrink-0 ${
                     g.statut === 'scanned' || g.statut === 'boisson_recuperee'
                       ? 'bg-white/5 text-gray-500 cursor-not-allowed'
-                      : 'bg-[#84CC16] text-black hover:bg-[#a3e635] shadow-[0_0_15px_rgba(132,204,22,0.3)]'
+                      : 'bg-[#84CC16] text-black hover:bg-[#a3e635] shadow-[0_0_10px_rgba(132,204,22,0.2)]'
                   }`}
                 >
-                  {g.statut === 'scanned' || g.statut === 'boisson_recuperee' ? 'Déjà validé' : "Valider l'entrée"}
+                  {g.statut === 'scanned' || g.statut === 'boisson_recuperee' ? 'Déjà validé' : "Valider"}
                 </button>
               </div>
             ))}
