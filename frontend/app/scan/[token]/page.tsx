@@ -30,7 +30,7 @@ export default function ScanTicketPage() {
   const [alertState, setAlertState] = useState<{ type: 'success' | 'error', message: string, guest?: { nom: string, prenom: string } } | null>(null);
 
   const getApiUrl = () => {
-    return process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+    return "/api";
   };
   const API_URL = getApiUrl();
 

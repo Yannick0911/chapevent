@@ -86,7 +86,7 @@ export default function Home() {
     if(!recoverPhone) return;
     setRecoverStatus("loading");
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/events/recover`, {
+      const res = await fetch(`/api/events/recover`, {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({ phone: recoverPhone.replace(/\s+/g, "") })
@@ -515,7 +515,7 @@ export default function Home() {
     }
 
     try {
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const API_URL = "/api";
       const res = await fetch(`${API_URL}/events/`, {
         method: "POST",
         body: finalData,
@@ -788,7 +788,7 @@ export default function Home() {
         </div>
       )}
 
-      <main className="max-w-md mx-auto min-h-screen relative shadow-2xl overflow-y-auto bg-[#080711] border-x border-white/5 flex flex-col justify-between p-4 md:p-6" ref={containerRef}>
+      <main className="max-w-md mx-auto min-h-screen relative shadow-2xl bg-[#080711] border-x border-white/5 flex flex-col justify-between p-4 md:p-6" ref={containerRef}>
         {/* Glow backgrounds */}
         <div className="absolute top-[-10%] left-[-10%] w-[45%] h-[45%] bg-[#84CC16]/5 rounded-full blur-[140px] pointer-events-none" />
         <div className="absolute bottom-[-10%] right-[-10%] w-[35%] h-[35%] bg-[#F43F5E]/5 rounded-full blur-[120px] pointer-events-none" />
@@ -860,7 +860,7 @@ export default function Home() {
           )}
 
           {!success ? (
-            <form ref={formRef} onSubmit={handleSubmit} className="glass rounded-3xl overflow-y-auto no-scrollbar relative min-h-[580px] flex flex-col border border-white/5 animate-item flex-1">
+            <form ref={formRef} onSubmit={handleSubmit} className="glass rounded-3xl no-scrollbar relative min-h-[580px] flex flex-col border border-white/5 animate-item flex-1">
               
               {/* Laser Progress Bar */}
               <div className="absolute top-0 left-0 right-0 h-1 bg-white/5 overflow-hidden z-20">
@@ -970,8 +970,8 @@ export default function Home() {
                               className="step-2-input w-full bg-black/40 border border-white/10 py-2 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" 
                             />
                           </div>
-                          <div className="grid grid-cols-2 gap-2">
-                            <div>
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <div className="flex-1">
                               <label className="block text-[9px] text-gray-500 mb-1">Début</label>
                               <input 
                                 required 
@@ -981,7 +981,7 @@ export default function Home() {
                                 className="step-2-input w-full bg-black/40 border border-white/10 py-2 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" 
                               />
                             </div>
-                            <div>
+                            <div className="flex-1">
                               <label className="block text-[9px] text-gray-500 mb-1">Fin</label>
                               <input 
                                 required 

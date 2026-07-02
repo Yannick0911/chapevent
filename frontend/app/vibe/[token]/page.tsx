@@ -125,7 +125,7 @@ export default function PublicVibePage() {
     if (typeof window === "undefined") {
       return "http://backend:8000";
     }
-    return process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+    return "/api";
   };
   const API_URL = getApiUrl();
 
@@ -464,7 +464,7 @@ export default function PublicVibePage() {
   }
 
   return (
-    <div className="max-w-md mx-auto min-h-screen relative shadow-2xl overflow-y-auto bg-[#080711] border-x border-white/5 text-white flex flex-col justify-between" ref={containerRef}>
+    <div className="max-w-md mx-auto min-h-screen relative shadow-2xl bg-[#080711] border-x border-white/5 text-white flex flex-col justify-between" ref={containerRef}>
       {/* Background glow glows */}
       <div className="absolute top-[-10%] left-[-10%] w-[45%] h-[45%] bg-[#84CC16]/5 rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[35%] h-[35%] bg-[#F43F5E]/5 rounded-full blur-[120px] pointer-events-none" />

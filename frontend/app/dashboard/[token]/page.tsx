@@ -126,7 +126,7 @@ export default function OrganizerDashboard() {
     if (typeof window === "undefined") {
       return "http://backend:8000";
     }
-    return process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+    return "/api";
   };
 
   const API_URL = getApiUrl();
@@ -339,7 +339,7 @@ export default function OrganizerDashboard() {
 
   return (
     <div 
-      className="max-w-md mx-auto min-h-screen relative overflow-y-auto bg-[#050505] border-x border-white/10 text-white flex flex-col justify-between"
+      className="max-w-md mx-auto min-h-screen relative bg-[#050505] border-x border-white/10 text-white flex flex-col justify-between"
       ref={containerRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
