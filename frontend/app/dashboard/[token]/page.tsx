@@ -109,6 +109,10 @@ export default function OrganizerDashboard() {
   
   // Share modal state
   const [showShareModal, setShowShareModal] = useState(false);
+  const [activeTab, setActiveTab] = useState<"overview" | "guests" | "kyc">("overview");
+  
+  const hasAnimated = useRef(false);
+
   const [copied, setCopied] = useState<string | null>(null);
 
   const copyToClipboard = (text: string, type: string) => {
@@ -171,7 +175,8 @@ export default function OrganizerDashboard() {
    * Animations d'entrée (stagger) et effet de pulsation sur le titre.
    */
   useEffect(() => {
-    if (event && containerRef.current) {
+    if (event && containerRef.current && !hasAnimated.current) {
+      hasAnimated.current = true;
       const q = gsap.utils.selector(containerRef);
       
       gsap.fromTo(

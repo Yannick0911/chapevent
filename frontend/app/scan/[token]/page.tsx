@@ -34,7 +34,7 @@ export default function ScanTicketPage() {
   };
   const API_URL = getApiUrl();
 
-  const fetchGuests = async () => {
+  const fetchGuests = async (isSilent = false) => {
     try {
       const res = await fetch(`${API_URL}/events/scan/guests`, {
         headers: {
@@ -49,6 +49,13 @@ export default function ScanTicketPage() {
       console.error(err);
     }
   };
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchGuests(true);
+    }, 10000);
+    return () => clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     fetchGuests();
