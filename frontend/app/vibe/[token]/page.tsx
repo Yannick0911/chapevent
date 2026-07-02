@@ -538,6 +538,31 @@ export default function PublicVibePage() {
                     {event.description_ambiance}
                   </p>
                 )}
+                {event?.public_guests && event.public_guests.length > 0 && (
+                  <div className="mt-4 pt-4 border-t border-white/5">
+                    <span className="text-[9px] text-gray-500 uppercase tracking-widest font-bold block mb-3 flex items-center gap-1">
+                      <Flame className="h-3 w-3 text-[#84CC16]" /> Déjà dans la vibe
+                    </span>
+                    <div className="flex overflow-x-auto gap-4 whitespace-nowrap no-scrollbar pb-2">
+                      {event.public_guests
+                        .filter((guest, index, self) => 
+                          index === self.findIndex((t) => (
+                            t.prenom === guest.prenom && t.nom_initial === guest.nom_initial
+                          ))
+                        )
+                        .map((guest, idx) => (
+                        <div key={idx} className="flex items-center gap-1.5 bg-black/40 border border-white/10 rounded-full py-1.5 px-3 shrink-0">
+                          {guest.plateforme_reseau === "snapchat" ? (
+                            <Ghost className="h-3.5 w-3.5 text-yellow-400" />
+                          ) : (
+                            <Instagram className="h-3.5 w-3.5 text-pink-500" />
+                          )}
+                          <span className="text-xs text-gray-300 font-medium">{guest.prenom} {guest.nom_initial}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -689,31 +714,7 @@ export default function PublicVibePage() {
                   </div>
                 </div>
 
-                {event?.public_guests && event.public_guests.length > 0 && (
-                  <div className="pt-4 border-t border-white/5 mt-4">
-                    <span className="text-[9px] text-gray-500 uppercase tracking-widest font-bold block mb-3 flex items-center gap-1">
-                      <Flame className="h-3 w-3 text-[#84CC16]" /> Déjà dans la vibe
-                    </span>
-                    <div className="flex overflow-x-auto gap-4 whitespace-nowrap no-scrollbar pb-2">
-                      {event.public_guests
-                        .filter((guest, index, self) => 
-                          index === self.findIndex((t) => (
-                            t.prenom === guest.prenom && t.nom_initial === guest.nom_initial
-                          ))
-                        )
-                        .map((guest, idx) => (
-                        <div key={idx} className="flex items-center gap-1.5 bg-black/40 border border-white/10 rounded-full py-1.5 px-3 shrink-0">
-                          {guest.plateforme_reseau === "snapchat" ? (
-                            <Ghost className="h-3.5 w-3.5 text-yellow-400" />
-                          ) : (
-                            <Instagram className="h-3.5 w-3.5 text-pink-500" />
-                          )}
-                          <span className="text-[10px] text-gray-300 font-medium">{guest.prenom} {guest.nom_initial}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                {/* Moved public guests section to above Category Selection */}
 
                 {/* Sticky Buy Button */}
                 <div className="pt-4">
