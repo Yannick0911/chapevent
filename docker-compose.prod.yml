@@ -54,14 +54,6 @@ services:
       - CACHE_REDIS_ENABLED=true
       - CACHE_REDIS_URI=redis://evolution-redis:6379/1
 
-  evolution-manager:
-    image: evoapicloud/evolution-manager:v2.0.0
-    container_name: chapevent-evolution-manager
-    restart: always
-    ports:
-      - "8081:80"
-    environment:
-      - VITE_EVOLUTION_API_URL=http://evolution-api:8080
 
   evolution-redis:
     image: redis:alpine
