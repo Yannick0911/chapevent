@@ -30,6 +30,9 @@ export default function ScanTicketPage() {
   const [alertState, setAlertState] = useState<{ type: 'success' | 'error', message: string, guest?: { nom: string, prenom: string } } | null>(null);
 
   const getApiUrl = () => {
+    if (typeof window === "undefined") {
+      return "http://backend:8000";
+    }
     return "/api";
   };
   const API_URL = getApiUrl();
