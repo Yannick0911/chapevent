@@ -51,6 +51,8 @@ services:
       - AUTHENTICATION_API_KEY=secret_key
       - DATABASE_PROVIDER=postgresql
       - DATABASE_CONNECTION_URI=postgresql://admin:admin_password@db:5432/chapevent_db?schema=evolution
+      - CACHE_REDIS_ENABLED=true
+      - CACHE_REDIS_URI=redis://evolution-redis:6379/1
 
   evolution-manager:
     image: evoapicloud/evolution-manager:v2.0.0
@@ -60,6 +62,11 @@ services:
       - "8081:80"
     environment:
       - VITE_EVOLUTION_API_URL=http://evolution-api:8080
+
+  evolution-redis:
+    image: redis:alpine
+    container_name: chapevent-evolution-redis
+    restart: always
 
 volumes:
   postgres_prod_data:
