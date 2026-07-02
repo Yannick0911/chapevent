@@ -515,8 +515,7 @@ export default function Home() {
     }
 
     try {
-      const API_URL = "/api";
-      const res = await fetch(`${API_URL}/events/`, {
+      const res = await fetch(`/api/events/`, {
         method: "POST",
         body: finalData,
       });
@@ -1465,11 +1464,11 @@ export default function Home() {
                     </div>
                   </div>
 
-                  <div className="pt-4 flex gap-4 stagger-item relative z-10">
+                  <div className="pt-4 flex flex-wrap sm:flex-nowrap gap-4 stagger-item relative z-10">
                     <button 
                       type="button" 
                       onClick={handlePrev} 
-                      className="w-1/3 bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center border-0 text-xs"
+                      className="w-full sm:w-1/3 bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center border-0 text-xs"
                     >
                       Retour
                     </button>
@@ -1478,7 +1477,7 @@ export default function Home() {
                       type="submit" 
                       onMouseMove={handleButtonMouseMove}
                       onMouseLeave={handleButtonMouseLeave}
-                      className="flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group border-0 text-xs disabled:opacity-50"
+                      className="w-full sm:flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group border-0 text-xs disabled:opacity-50"
                     >
                       {loading ? "Lancement..." : "Envoie la Vibe"} <Zap className="h-4 w-4 text-black shrink-0" />
                     </button>
