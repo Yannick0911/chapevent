@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Request, Header, Form, File, UploadFile, BackgroundTasks
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
-from backend.services.whatsapp import send_whatsapp_message
+from services.whatsapp import send_whatsapp_message
 import secrets
 import uuid
 import hmac

@@ -50,5 +50,12 @@ services:
       - AUTHENTICATION_TYPE=apikey
       - AUTHENTICATION_API_KEY=secret_key
 
+  evolution-manager:
+    image: evoapicloud/evolution-manager:latest
+    container_name: chapevent-evolution-manager
+    restart: always
+    ports:
+      - "8081:80"
+
 volumes:
   postgres_prod_data:
