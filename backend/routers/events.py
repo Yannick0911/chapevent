@@ -191,7 +191,7 @@ def buy_ticket(token_public: str, request: schemas.TicketBuyRequest, db: Session
     if not request.achats:
         raise HTTPException(status_code=400, detail="Panier vide")
 
-    ref = str(uuid.uuid4())
+    ref = secrets.token_hex(3).upper()
     ticket_counter = 1
 
     for achat in request.achats:
@@ -490,3 +490,28 @@ def scan_ticket(ticket_uuid: str, authorization: str = Header(...), db: Session 
     ticket.statut = "scanned"
     db.commit()
     return {"status": "success", "message": "Ticket valide", "ticket": {"nom": ticket.nom_acheteur, "prenom": ticket.prenom_acheteur}}
+
+@router.get("/scan/guests")
+def get_scan_guests(authorization: str = Header(...), db: Session = Depends(get_db)):
+    """
+    Récupère la liste des invités pour la recherche manuelle du portier.
+    """
+    lien = db.query(models.LienAcces).filter(models.LienAcces.token_portier == authorization).first()
+    if not lien:
+        raise HTTPException(status_code=401, detail="Jeton contrôleur invalide")
+        
+    guests = db.query(models.Ticket).filter(
+        models.Ticket.evenement_id == lien.evenement_id,
+        models.Ticket.statut.in_(["paid", "valide", "scanned", "boisson_recuperee"])
+    ).all()
+    
+    guest_list = []
+    for g in guests:
+        guest_list.append({
+            "reference": g.reference,
+            "nom_acheteur": g.nom_acheteur,
+            "prenom_acheteur": g.prenom_acheteur,
+            "statut": g.statut
+        })
+        
+    return guest_list

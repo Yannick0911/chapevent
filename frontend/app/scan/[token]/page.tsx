@@ -24,6 +24,8 @@ export default function ScanTicketPage() {
   
   const [manualCode, setManualCode] = useState("");
   const [processing, setProcessing] = useState(false);
+  const [guests, setGuests] = useState<any[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
   
   const [alertState, setAlertState] = useState<{ type: 'success' | 'error', message: string, guest?: { nom: string, prenom: string } } | null>(null);
 
@@ -32,7 +34,24 @@ export default function ScanTicketPage() {
   };
   const API_URL = getApiUrl();
 
+  const fetchGuests = async () => {
+    try {
+      const res = await fetch(`${API_URL}/events/scan/guests`, {
+        headers: {
+          "Authorization": token
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setGuests(data);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   useEffect(() => {
+    fetchGuests();
     // Initialize scanner instance on mount
     const html5Qrcode = new Html5Qrcode("reader");
     setScanner(html5Qrcode);
@@ -148,6 +167,8 @@ export default function ScanTicketPage() {
     } finally {
       setProcessing(false);
       setManualCode(""); // Reset manual input
+      setSearchQuery("");
+      fetchGuests();
       
       // Auto close alert after 3 seconds
       setTimeout(() => {
@@ -156,12 +177,11 @@ export default function ScanTicketPage() {
     }
   };
 
-  const handleManualSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (manualCode.trim()) {
-      handleScan(manualCode);
-    }
-  };
+  const filteredGuests = guests.filter(g => 
+    g.nom_acheteur.toLowerCase().includes(searchQuery.toLowerCase()) || 
+    g.prenom_acheteur.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    g.reference.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   return (
     <div className="max-w-md mx-auto min-h-screen bg-black text-white relative flex flex-col items-center">
@@ -245,32 +265,56 @@ export default function ScanTicketPage() {
       </div>
 
       {/* Manual Input Fallback */}
-      <div className="flex-1 w-full bg-[#0a0a0a] rounded-t-[40px] -mt-6 z-20 relative p-8 shadow-[0_-10px_40px_rgba(0,0,0,0.5)] border-t border-white/5 flex flex-col justify-center space-y-6">
-        <div className="text-center space-y-1">
+      <div className="flex-1 w-full bg-[#0a0a0a] rounded-t-[40px] -mt-6 z-20 relative p-8 shadow-[0_-10px_40px_rgba(0,0,0,0.5)] border-t border-white/5 flex flex-col space-y-6 overflow-hidden">
+        <div className="text-center space-y-1 shrink-0">
           <h3 className="text-sm font-black uppercase tracking-widest text-gray-300 flex items-center justify-center gap-2">
-            <ScanLine className="h-4 w-4" /> Saisie Manuelle
+            <ScanLine className="h-4 w-4" /> Recherche Manuelle
           </h3>
           <p className="text-[10px] text-gray-500">
-            Si la caméra échoue, entrez la référence du ticket ci-dessous.
+            Recherchez un invité par nom, prénom ou référence.
           </p>
         </div>
 
-        <form onSubmit={handleManualSubmit} className="space-y-4">
+        <div className="space-y-4 flex-1 flex flex-col overflow-hidden">
           <input 
             type="text" 
-            value={manualCode}
-            onChange={(e) => setManualCode(e.target.value)}
-            placeholder="Ex: TK-XXXX-XXXX"
-            className="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-4 text-center text-lg font-mono font-bold tracking-widest text-white focus:outline-none focus:border-[#84CC16]/50 transition-colors placeholder-gray-600 uppercase"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Ex: John Doe ou référence..."
+            className="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-4 text-center text-sm font-bold tracking-widest text-white focus:outline-none focus:border-[#84CC16]/50 transition-colors placeholder-gray-600 shrink-0"
           />
-          <button 
-            type="submit"
-            disabled={processing || !manualCode.trim()}
-            className="w-full bg-white text-black font-black py-4 rounded-2xl text-xs uppercase tracking-wider transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_20px_rgba(255,255,255,0.1)] hover:shadow-[0_0_25px_rgba(255,255,255,0.3)] border-0"
-          >
-            Valider le ticket
-          </button>
-        </form>
+          
+          <div className="flex-1 overflow-y-auto space-y-2 pr-2">
+            {filteredGuests.map((g, idx) => (
+              <div key={idx} className="bg-white/5 border border-white/10 rounded-xl p-4 flex flex-col gap-3">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <p className="text-white font-black text-sm uppercase">{g.nom_acheteur} {g.prenom_acheteur}</p>
+                    <p className="text-gray-400 font-mono text-[10px]">{g.reference}</p>
+                  </div>
+                  <span className={`text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded ${g.statut === 'scanned' || g.statut === 'boisson_recuperee' ? 'bg-[#F43F5E]/20 text-[#F43F5E]' : 'bg-[#06B6D4]/20 text-[#06B6D4]'}`}>
+                    {g.statut}
+                  </span>
+                </div>
+                
+                <button 
+                  onClick={() => handleScan(g.reference)}
+                  disabled={processing || g.statut === 'scanned' || g.statut === 'boisson_recuperee'}
+                  className={`w-full py-3 rounded-lg text-xs uppercase font-black tracking-widest transition-all border-0 ${
+                    g.statut === 'scanned' || g.statut === 'boisson_recuperee'
+                      ? 'bg-white/5 text-gray-500 cursor-not-allowed'
+                      : 'bg-[#84CC16] text-black hover:bg-[#a3e635] shadow-[0_0_15px_rgba(132,204,22,0.3)]'
+                  }`}
+                >
+                  {g.statut === 'scanned' || g.statut === 'boisson_recuperee' ? 'Déjà validé' : "Valider l'entrée"}
+                </button>
+              </div>
+            ))}
+            {filteredGuests.length === 0 && (
+              <p className="text-center text-gray-500 text-xs italic py-4">Aucun résultat.</p>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Styles for scanning line animation */}
