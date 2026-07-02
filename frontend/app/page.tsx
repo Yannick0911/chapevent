@@ -108,6 +108,7 @@ export default function Home() {
   const [suggestions, setSuggestions] = useState<any[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [suggestionSelected, setSuggestionSelected] = useState(false);
 
 
 
@@ -135,7 +136,7 @@ export default function Home() {
 
   // Debounced geocoding search
   useEffect(() => {
-    if (lieuVal.trim().length < 3) {
+    if (lieuVal.trim().length < 3 || suggestionSelected) {
       setSuggestions([]);
       return;
     }
@@ -392,6 +393,7 @@ export default function Home() {
   };
 
   const setLieuValue = (val: string) => {
+    setSuggestionSelected(true);
     setLieuVal(val);
     setShowSuggestions(false);
   };
@@ -912,7 +914,7 @@ export default function Home() {
                       </button>
                     </div>
 
-                    <div className="relative stagger-item">
+                    <div className="relative z-50 stagger-item">
                       <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider">Lieu de la Vibe</label>
                       <div className="relative">
                         <input 
@@ -921,6 +923,7 @@ export default function Home() {
                           type="text" 
                           value={lieuVal}
                           onChange={(e) => {
+                            setSuggestionSelected(false);
                             setLieuVal(e.target.value);
                             setShowSuggestions(true);
                           }}
@@ -939,13 +942,12 @@ export default function Home() {
 
                       {/* Nominatim Suggestions dropdown */}
                       {showSuggestions && suggestions.length > 0 && (
-                        <div className="absolute z-50 w-full left-0 mt-1 bg-[#121124] border border-white/10 rounded-xl overflow-hidden shadow-2xl max-h-40 overflow-y-auto">
+                        <div className="absolute top-full mt-1 w-full z-[100] bg-black border border-white/10 rounded-xl overflow-hidden shadow-2xl max-h-40 overflow-y-auto">
                           {suggestions.map((item, idx) => (
                             <div 
                               key={idx} 
                               onClick={() => {
-                                setLieuVal(item.display_name);
-                                setShowSuggestions(false);
+                                setLieuValue(item.display_name);
                               }}
                               className="px-3 py-2 hover:bg-[#84CC16] hover:text-black cursor-pointer text-[10px] text-gray-300 border-b border-white/5 last:border-0 truncate font-medium"
                             >
@@ -1128,7 +1130,7 @@ export default function Home() {
                         <input 
                           type="file" 
                           name="affiche" 
-                          accept="image/*" 
+                          accept="image/png, image/jpeg, image/webp, image/jpg" 
                           className="hidden" 
                           ref={fileInputRef} 
                           onChange={handleFileChange}

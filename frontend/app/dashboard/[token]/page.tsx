@@ -45,6 +45,8 @@ interface Guest {
   suggestion_chanson: string | null;
   reseau_social: string | null;
   plateforme_reseau: string | null;
+  telephone_acheteur?: string;
+  reference?: string;
 }
 interface SessionEvent {
   id: number;
@@ -103,6 +105,7 @@ export default function OrganizerDashboard() {
 
   // Info modal state
   const [showInfosModal, setShowInfosModal] = useState(false);
+  const [selectedGuest, setSelectedGuest] = useState<any | null>(null);
   
   // Share modal state
   const [showShareModal, setShowShareModal] = useState(false);
@@ -126,8 +129,9 @@ export default function OrganizerDashboard() {
   /**
    * Récupère les données de l'événement depuis le backend FastAPI en utilisant le token admin.
    */
-  const fetchEventData = async () => {
+  const fetchEventData = async (isPolling = false) => {
     try {
+      if (!isPolling) setLoading(true);
       const res = await fetch(`${API_URL}/events/admin/${token}`);
       if (!res.ok) {
         throw new Error("Impossible de charger les données d'administration.");
@@ -137,12 +141,16 @@ export default function OrganizerDashboard() {
     } catch (err: any) {
       setError(err.message || "Erreur de connexion.");
     } finally {
-      setLoading(false);
+      if (!isPolling) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchEventData();
+    const interval = setInterval(() => {
+      fetchEventData(true);
+    }, 10000);
+    return () => clearInterval(interval);
   }, [token]);
 
   /**
@@ -254,7 +262,7 @@ export default function OrganizerDashboard() {
   const groupedGuests = useMemo(() => {
     if (!event) return [];
     
-    const groups: { [key: string]: { nom: string; prenom: string; categorieCounts: { [key: string]: number }; totalTickets: number } } = {};
+    const groups: { [key: string]: { nom: string; prenom: string; categorieCounts: { [key: string]: number }; totalTickets: number; tickets: any[] } } = {};
     
     event.guests.forEach(g => {
       const key = `${g.nom}_${g.prenom}`.toLowerCase();
@@ -263,11 +271,13 @@ export default function OrganizerDashboard() {
           nom: g.nom,
           prenom: g.prenom,
           categorieCounts: {},
-          totalTickets: 0
+          totalTickets: 0,
+          tickets: []
         };
       }
       groups[key].categorieCounts[g.categorie] = (groups[key].categorieCounts[g.categorie] || 0) + 1;
       groups[key].totalTickets += 1;
+      groups[key].tickets.push(g);
     });
     
     return Object.values(groups).sort((a, b) => b.totalTickets - a.totalTickets);
@@ -387,6 +397,22 @@ export default function OrganizerDashboard() {
           <p className="text-xs uppercase font-extrabold text-[#84CC16] tracking-widest mt-2 block">FCFA DISPONIBLE</p>
         </div>
 
+        {/* Résumé Global */}
+        <div className="stagger-item flex justify-between bg-white/5 border border-white/10 rounded-2xl p-4 shadow-xl mb-4" style={glassStyle}>
+          <div className="text-center flex-1 border-r border-white/10">
+            <p className="text-[9px] text-gray-400 uppercase tracking-widest font-bold mb-1">Total</p>
+            <p className="text-xl font-black text-white">{event.tickets_sold + event.tickets_remaining}</p>
+          </div>
+          <div className="text-center flex-1 border-r border-white/10">
+            <p className="text-[9px] text-gray-400 uppercase tracking-widest font-bold mb-1">Vendus</p>
+            <p className="text-xl font-black text-[#06B6D4]">{event.tickets_sold}</p>
+          </div>
+          <div className="text-center flex-1">
+            <p className="text-[9px] text-gray-400 uppercase tracking-widest font-bold mb-1">Restants</p>
+            <p className="text-xl font-black text-[#84CC16]">{event.tickets_remaining}</p>
+          </div>
+        </div>
+
         {/* Tickets sold display (Categories mapped) */}
         <div className="space-y-3 stagger-item">
           {event.categories.map((cat) => {
@@ -497,7 +523,18 @@ export default function OrganizerDashboard() {
               >
                 <div className="flex justify-between items-start">
                   <div>
-                    <h4 className="text-white font-black text-sm uppercase">{guest.nom} {guest.prenom}</h4>
+                    <h4 
+                      className="text-white font-black text-sm uppercase cursor-pointer hover:text-[#84CC16] transition-colors"
+                      onClick={() => setSelectedGuest(guest)}
+                    >
+                      {guest.nom} {guest.prenom}
+                    </h4>
+                    {guest.tickets[0]?.reseau_social && (
+                      <p className="text-[10px] text-gray-400 flex items-center gap-1 mt-0.5">
+                        {guest.tickets[0].plateforme_reseau === 'instagram' ? <Instagram className="h-3 w-3" /> : <Ghost className="h-3 w-3" />}
+                        @{guest.tickets[0].reseau_social}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2 mt-1">
@@ -578,6 +615,64 @@ export default function OrganizerDashboard() {
                 </button>
               )}
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Guest Details */}
+      {selectedGuest && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setSelectedGuest(null)} />
+          <div 
+            style={glassStyle}
+            className="relative w-full max-w-sm rounded-[30px] p-6 space-y-6 shadow-2xl z-10"
+          >
+            <h3 className="text-sm font-black uppercase tracking-widest text-white border-b border-white/10 pb-3 flex flex-col items-center justify-center gap-1">
+              <span className="flex items-center gap-2"><Ticket className="h-5 w-5 text-[#84CC16]" /> Détails de l'invité</span>
+              <span className="text-[#84CC16] text-lg mt-1">{selectedGuest.nom} {selectedGuest.prenom}</span>
+            </h3>
+            
+            <div className="space-y-4 text-xs max-h-[60vh] overflow-y-auto pr-2">
+              <div className="pt-2">
+                <span className="text-[10px] text-gray-500 uppercase tracking-widest block font-bold mb-1">Contact</span>
+                <span className="font-bold flex items-center gap-1.5">
+                  <Phone className="h-3.5 w-3.5 text-[#06B6D4]" /> 
+                  <span className="text-white tracking-widest font-mono">{selectedGuest.tickets[0]?.telephone_acheteur || "N/A"}</span>
+                </span>
+              </div>
+              
+              {selectedGuest.tickets[0]?.reseau_social && (
+                <div className="pt-2 border-t border-white/5">
+                  <span className="text-[10px] text-gray-500 uppercase tracking-widest block font-bold mb-1">Réseau Social</span>
+                  <span className="font-bold flex items-center gap-1.5 text-white">
+                    {selectedGuest.tickets[0].plateforme_reseau === 'instagram' ? <Instagram className="h-4 w-4 text-pink-500" /> : <Ghost className="h-4 w-4 text-yellow-400" />}
+                    @{selectedGuest.tickets[0].reseau_social}
+                  </span>
+                </div>
+              )}
+
+              <div className="pt-2 border-t border-white/5 space-y-2">
+                <span className="text-[10px] text-gray-500 uppercase tracking-widest block font-bold mb-2">Billets achetés ({selectedGuest.totalTickets})</span>
+                {selectedGuest.tickets.map((t: any, idx: number) => (
+                  <div key={idx} className="flex flex-col bg-white/5 p-2 rounded-lg gap-1">
+                    <div className="flex justify-between items-center">
+                      <span className="text-white font-bold">{t.categorie}</span>
+                      <span className={`text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded ${t.statut === 'scanned' || t.statut === 'boisson_recuperee' ? 'bg-[#F43F5E]/20 text-[#F43F5E]' : 'bg-[#84CC16]/20 text-[#84CC16]'}`}>
+                        {t.statut}
+                      </span>
+                    </div>
+                    <span className="text-gray-400 font-mono text-[10px]">{t.reference}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <button 
+              onClick={() => setSelectedGuest(null)}
+              className="w-full bg-white/10 hover:bg-white/20 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-widest transition-all border-0"
+            >
+              Fermer
+            </button>
           </div>
         </div>
       )}

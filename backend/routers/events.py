@@ -43,6 +43,8 @@ def create_event(
 
     url_affiche = None
     if affiche and affiche.filename:
+        if not affiche.content_type.startswith('image/'):
+            raise HTTPException(status_code=400, detail="Seules les images sont autorisees")
         os.makedirs("uploads", exist_ok=True)
         file_ext = os.path.splitext(affiche.filename)[1]
         file_name = f"{uuid.uuid4()}{file_ext}"
@@ -412,6 +414,8 @@ def get_admin_event(token_admin: str, db: Session = Depends(get_db)):
             "id": g.id,
             "nom": g.nom_acheteur,
             "prenom": g.prenom_acheteur,
+            "telephone_acheteur": g.telephone_acheteur,
+            "reference": g.reference,
             "categorie": g.categorie.nom if g.categorie else "N/A",
             "statut": g.statut,
             "suggestion_chanson": g.suggestion_chanson,
