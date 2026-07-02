@@ -56,6 +56,8 @@ services:
     restart: always
     ports:
       - "8081:80"
+    environment:
+      - VITE_EVOLUTION_API_URL=http://evolution-api:8080
 
 volumes:
   postgres_prod_data:
