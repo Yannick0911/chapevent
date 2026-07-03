@@ -515,11 +515,12 @@ export default function Home() {
     }
 
     try {
-      const res = await fetch(`/api/events/`, {
+      const res = await fetch(`/api/events`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Accept": "application/json"
+          "Accept": "application/json",
+          "ngrok-skip-browser-warning": "true"
         },
         body: finalData,
       });
@@ -791,7 +792,7 @@ export default function Home() {
         </div>
       )}
 
-      <main className="max-w-md mx-auto min-h-screen relative shadow-2xl bg-[#080711] border-x border-white/5 flex flex-col justify-between p-4 md:p-6 w-full box-border overflow-hidden" ref={containerRef}>
+      <main className="max-w-md mx-auto min-h-screen relative shadow-2xl bg-[#080711] border-x border-white/5 flex flex-col justify-between p-4 md:p-6 w-full box-border overflow-x-hidden" ref={containerRef}>
         {/* Glow backgrounds */}
         <div className="absolute top-[-10%] left-[-10%] w-[45%] h-[45%] bg-[#84CC16]/5 rounded-full blur-[140px] pointer-events-none" />
         <div className="absolute bottom-[-10%] right-[-10%] w-[35%] h-[35%] bg-[#F43F5E]/5 rounded-full blur-[120px] pointer-events-none" />
@@ -879,7 +880,7 @@ export default function Home() {
                 {/* Etape 1 : Le Hook */}
                 <div 
                   ref={panel1Ref} 
-                  className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between"
+                  className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between overflow-y-auto no-scrollbar"
                   style={{ display: "flex" }}
                 >
                   {/* Stroke Text background */}
@@ -927,7 +928,7 @@ export default function Home() {
                 {/* Etape 2 : Le Spot & Timing */}
                 <div 
                   ref={panel2Ref} 
-                  className="absolute inset-0 pt-16 px-6 pb-24 flex flex-col justify-between"
+                  className="absolute inset-0 pt-16 px-6 pb-24 flex flex-col justify-between overflow-y-auto no-scrollbar"
                   style={{ display: "none" }}
                 >
                   {/* Stroke Text background */}
@@ -1110,7 +1111,7 @@ export default function Home() {
                 {/* Etape 3 : Le Prix & Le Flex */}
                 <div 
                   ref={panel3Ref} 
-                  className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between"
+                  className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between overflow-y-auto no-scrollbar"
                   style={{ display: "none" }}
                 >
                   {/* Stroke Text background */}
@@ -1194,7 +1195,7 @@ export default function Home() {
                 {/* Etape 4 : L'Affiche & Organisateur */}
                 <div 
                   ref={panel4Ref} 
-                  className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between"
+                  className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between overflow-y-auto no-scrollbar"
                   style={{ display: "none" }}
                 >
                   {/* Stroke Text background */}
@@ -1358,7 +1359,7 @@ export default function Home() {
                 {/* Etape 5 : Récapitulatif (Ticket Preview) */}
                 <div 
                   ref={panel5Ref} 
-                  className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between"
+                  className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between overflow-y-auto no-scrollbar"
                   style={{ display: "none" }}
                 >
                   {/* Stroke Text background */}
