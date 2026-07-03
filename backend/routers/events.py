@@ -30,7 +30,7 @@ import json
 import os
 import shutil
 
-@router.post("/", response_model=schemas.EvenementResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=schemas.EvenementResponse, status_code=status.HTTP_201_CREATED)
 def create_event(
     data: str = Form(...),
     affiche: UploadFile = File(None),
