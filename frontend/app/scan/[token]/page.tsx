@@ -208,7 +208,7 @@ export default function ScanTicketPage() {
       {/* Header */}
       <div className="w-full absolute top-0 left-0 z-50 p-4 flex justify-between items-center bg-gradient-to-b from-black/80 to-transparent">
         <button 
-          onClick={() => router.back()}
+          onClick={() => router.push('/')}
           className="p-2 bg-white/10 rounded-full hover:bg-white/20 transition-all backdrop-blur-md border-0"
         >
           <ArrowLeft className="h-5 w-5" />
