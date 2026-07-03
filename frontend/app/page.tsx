@@ -953,6 +953,7 @@ export default function Home() {
                       <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
                         Sessions de l'événement
                       </label>
+                      {sessions.map((session, idx) => (
                         <div key={idx} className="p-5 bg-white/5 border border-white/10 rounded-xl space-y-3 relative overflow-hidden">
                           <div className="flex justify-between items-center">
                             <span className="text-[9px] text-[#84CC16] font-bold">Session {idx + 1}</span>
