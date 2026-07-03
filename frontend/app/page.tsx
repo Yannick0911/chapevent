@@ -1264,7 +1264,7 @@ export default function Home() {
 
                       {/* Description / Mood */}
                       <div className="w-full flex-1 min-w-0 box-border">
-                        <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider flex items-center gap-1">
+                        <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider flex items-center gap-1 justify-center w-full">
                           <Flame className="h-3 w-3 text-[#84CC16]" /> Le mood de la soirée ?
                         </label>
                         <textarea 
@@ -1272,7 +1272,7 @@ export default function Home() {
                           rows={2} 
                           onFocus={handleInputFocus}
                           onBlur={handleInputBlur}
-                          className="w-full bg-white/5 border border-white/10 rounded-xl py-1.5 px-3 text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-[#84CC16] focus:border-transparent transition-all resize-none text-[11px]" 
+                          className="w-[85%] max-w-[280px] mx-auto block text-center text-[10px] bg-white/5 border border-white/10 rounded-xl py-1.5 px-3 text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-[#84CC16] focus:border-transparent transition-all resize-none" 
                           placeholder="Ex: Ambiance Afro-Amapiano, Dresscode Blanc..."
                         />
                       </div>
@@ -1283,7 +1283,7 @@ export default function Home() {
                       <button
                         type="button"
                         onClick={toggleDresscodeReveal}
-                        className="text-[10px] text-gray-400 hover:text-[#84CC16] font-semibold flex items-center gap-1 transition-colors border-0 bg-transparent py-1"
+                        className="w-full justify-center text-center text-[10px] text-gray-400 hover:text-[#84CC16] font-semibold flex items-center gap-1 transition-colors border-0 bg-transparent py-1"
                       >
                         <Info className="h-3 w-3 text-[#84CC16]" />
                         {showDresscode ? "Masquer le Dresscode" : "Ajouter un dresscode ou des infos ?"}
@@ -1303,7 +1303,7 @@ export default function Home() {
                             type="text" 
                             onFocus={handleInputFocus}
                             onBlur={handleInputBlur}
-                            className="w-full bg-white/5 border-b border-white/20 py-2 px-3 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" 
+                            className="w-[85%] max-w-[280px] mx-auto block text-center text-[10px] bg-white/5 border-b border-white/20 py-2 px-3 text-white placeholder-gray-500 focus:outline-none focus:border-[#84CC16] transition-all rounded-lg" 
                             placeholder="Ex: Chic & Glamour, Tout en blanc, etc." 
                           />
                         </div>
@@ -1311,10 +1311,10 @@ export default function Home() {
                     </div>
 
                     <div className="stagger-item">
-                      <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Numéro Wave de réception</label>
+                      <label className="block w-full text-center text-[10px] font-semibold text-gray-400 mb-2 uppercase tracking-wider">Numéro Wave de réception</label>
                       
                       {/* Fixed prefix visual field */}
-                      <div className="relative flex items-center bg-white/5 border-b border-white/20 rounded-lg pr-4 w-full box-border">
+                      <div className="relative flex items-center bg-white/5 border-b border-white/20 rounded-lg pr-4 w-[85%] max-w-[280px] mx-auto box-border">
                         <div className="pl-3 pr-2 flex items-center pointer-events-none gap-1 border-r border-white/10 mr-2 py-3">
                           <Phone className="h-4 w-4 text-gray-400" />
                           <span className="text-xs font-bold text-[#84CC16]">+225</span>
@@ -1329,18 +1329,18 @@ export default function Home() {
                           onBlur={handleInputBlur}
                           onKeyDown={blockInvalidNumberChars}
                           onInput={sanitizeNumberInput}
-                          className="flex-1 bg-transparent py-3 text-white placeholder-gray-500 focus:outline-none text-xs font-mono" 
+                          className="flex-1 text-center bg-transparent py-3 text-white placeholder-gray-500 focus:outline-none text-xs font-mono" 
                           placeholder="07 00 00 00 00" 
                         />
                       </div>
                     </div>
                   </div>
 
-                  <div className="pt-4 flex flex-col sm:flex-row w-full gap-2 box-border stagger-item relative z-10">
+                  <div className="pt-4 flex flex-col w-[85%] max-w-[280px] mx-auto gap-3 box-border stagger-item relative z-10">
                     <button 
                       type="button" 
                       onClick={handlePrev} 
-                      className="w-full sm:w-1/3 bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center border-0 text-xs box-border"
+                      className="w-full bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center border-0 text-xs box-border"
                     >
                       Retour
                     </button>
@@ -1349,7 +1349,7 @@ export default function Home() {
                       onClick={handleNext}
                       onMouseMove={handleButtonMouseMove}
                       onMouseLeave={handleButtonMouseLeave}
-                      className="w-full sm:flex-1 bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group border-0 text-xs box-border"
+                      className="w-full bg-[#84CC16] hover:bg-[#a3e635] text-black font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group border-0 text-xs box-border"
                     >
                       On valide <Sparkles className="h-4 w-4 shrink-0" />
                     </button>
