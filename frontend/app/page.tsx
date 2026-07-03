@@ -792,7 +792,7 @@ export default function Home() {
         </div>
       )}
 
-      <main className="max-w-md mx-auto min-h-screen relative shadow-2xl bg-[#080711] border-x border-white/5 flex flex-col justify-between p-4 md:p-6 w-full box-border overflow-x-hidden" ref={containerRef}>
+      <main className="max-w-md mx-auto min-h-screen relative shadow-2xl bg-[#080711] border-x border-white/5 flex flex-col justify-between p-3 md:p-6 w-full box-border overflow-x-hidden" ref={containerRef}>
         {/* Glow backgrounds */}
         <div className="absolute top-[-10%] left-[-10%] w-[45%] h-[45%] bg-[#84CC16]/5 rounded-full blur-[140px] pointer-events-none" />
         <div className="absolute bottom-[-10%] right-[-10%] w-[35%] h-[35%] bg-[#F43F5E]/5 rounded-full blur-[120px] pointer-events-none" />
@@ -864,7 +864,7 @@ export default function Home() {
           )}
 
           {!success ? (
-            <form ref={formRef} onSubmit={handleSubmit} className="glass rounded-3xl no-scrollbar relative min-h-[580px] flex flex-col border border-white/5 animate-item flex-1 w-full px-4 box-border overflow-hidden">
+            <form ref={formRef} onSubmit={handleSubmit} className="glass rounded-3xl relative flex flex-col border border-white/5 animate-item flex-1 w-full box-border mt-2 mb-8">
               
               {/* Laser Progress Bar */}
               <div className="absolute top-0 left-0 right-0 h-1 bg-white/5 overflow-hidden z-20">
@@ -875,12 +875,12 @@ export default function Home() {
               </div>
 
               {/* Steps panels container */}
-              <div className="relative flex-1 min-h-[500px]">
+              <div className="grid flex-1 w-full h-auto">
                 
                 {/* Etape 1 : Le Hook */}
                 <div 
                   ref={panel1Ref} 
-                  className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between overflow-y-auto no-scrollbar"
+                  className="col-start-1 row-start-1 w-full pt-12 px-3 sm:px-6 pb-6 flex flex-col justify-between h-full"
                   style={{ display: "flex" }}
                 >
                   {/* Stroke Text background */}
@@ -928,7 +928,7 @@ export default function Home() {
                 {/* Etape 2 : Le Spot & Timing */}
                 <div 
                   ref={panel2Ref} 
-                  className="absolute inset-0 pt-16 px-6 pb-24 flex flex-col justify-between overflow-y-auto no-scrollbar"
+                  className="col-start-1 row-start-1 w-full pt-12 px-3 sm:px-6 pb-6 flex flex-col justify-between h-full"
                   style={{ display: "none" }}
                 >
                   {/* Stroke Text background */}
@@ -954,7 +954,7 @@ export default function Home() {
                         Sessions de l'événement
                       </label>
                       {sessions.map((session, idx) => (
-                        <div key={idx} className="p-3 bg-white/5 border border-white/10 rounded-xl space-y-3 relative">
+                        <div key={idx} className="p-3 bg-white/5 border border-white/10 rounded-xl space-y-3 relative overflow-hidden">
                           <div className="flex justify-between items-center">
                             <span className="text-[9px] text-[#84CC16] font-bold">Session {idx + 1}</span>
                             {sessions.length > 1 && (
@@ -971,7 +971,7 @@ export default function Home() {
                               value={session.date_session}
                               onChange={(e) => updateSession(idx, 'date_session', e.target.value)}
                               min={todayStr} 
-                              className="step-2-input w-full bg-black/40 border border-white/10 py-2 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" 
+                              className="step-2-input w-full bg-black/40 border border-white/10 py-2 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg min-w-0 max-w-full box-border" 
                             />
                           </div>
                           <div className="flex flex-col sm:flex-row w-full gap-2 box-border">
@@ -982,7 +982,7 @@ export default function Home() {
                                 type="time" 
                                 value={session.heure_debut}
                                 onChange={(e) => updateSession(idx, 'heure_debut', e.target.value)}
-                                className="step-2-input w-full bg-black/40 border border-white/10 py-2 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" 
+                                className="step-2-input w-full bg-black/40 border border-white/10 py-2 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg min-w-0 max-w-full box-border" 
                               />
                             </div>
                             <div className="flex-1">
@@ -992,7 +992,7 @@ export default function Home() {
                                 type="time" 
                                 value={session.heure_fin}
                                 onChange={(e) => updateSession(idx, 'heure_fin', e.target.value)}
-                                className="step-2-input w-full bg-black/40 border border-white/10 py-2 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg" 
+                                className="step-2-input w-full bg-black/40 border border-white/10 py-2 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all text-xs rounded-lg min-w-0 max-w-full box-border" 
                               />
                             </div>
                           </div>
@@ -1111,7 +1111,7 @@ export default function Home() {
                 {/* Etape 3 : Le Prix & Le Flex */}
                 <div 
                   ref={panel3Ref} 
-                  className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between overflow-y-auto no-scrollbar"
+                  className="col-start-1 row-start-1 w-full pt-12 px-3 sm:px-6 pb-6 flex flex-col justify-between h-full"
                   style={{ display: "none" }}
                 >
                   {/* Stroke Text background */}
@@ -1195,7 +1195,7 @@ export default function Home() {
                 {/* Etape 4 : L'Affiche & Organisateur */}
                 <div 
                   ref={panel4Ref} 
-                  className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between overflow-y-auto no-scrollbar"
+                  className="col-start-1 row-start-1 w-full pt-12 px-3 sm:px-6 pb-6 flex flex-col justify-between h-full"
                   style={{ display: "none" }}
                 >
                   {/* Stroke Text background */}
@@ -1359,7 +1359,7 @@ export default function Home() {
                 {/* Etape 5 : Récapitulatif (Ticket Preview) */}
                 <div 
                   ref={panel5Ref} 
-                  className="absolute inset-0 pt-16 px-6 pb-6 flex flex-col justify-between overflow-y-auto no-scrollbar"
+                  className="col-start-1 row-start-1 w-full pt-12 px-3 sm:px-6 pb-6 flex flex-col justify-between h-full"
                   style={{ display: "none" }}
                 >
                   {/* Stroke Text background */}
