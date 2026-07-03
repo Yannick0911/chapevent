@@ -518,7 +518,6 @@ export default function Home() {
       const res = await fetch(`/api/events`, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
           "Accept": "application/json",
           "ngrok-skip-browser-warning": "true"
         },
@@ -1314,7 +1313,7 @@ export default function Home() {
                       <label className="block w-full text-center text-[10px] font-semibold text-gray-400 mb-2 uppercase tracking-wider">Numéro Wave de réception</label>
                       
                       {/* Fixed prefix visual field */}
-                      <div className="relative flex items-center bg-white/5 border-b border-white/20 rounded-lg pr-4 w-[85%] max-w-[280px] mx-auto box-border">
+                      <div className="relative flex items-center bg-white/5 border-b border-white/20 rounded-lg pr-2 w-[85%] max-w-[280px] mx-auto box-border overflow-hidden">
                         <div className="pl-3 pr-2 flex items-center pointer-events-none gap-1 border-r border-white/10 mr-2 py-3">
                           <Phone className="h-4 w-4 text-gray-400" />
                           <span className="text-xs font-bold text-[#84CC16]">+225</span>
@@ -1329,7 +1328,7 @@ export default function Home() {
                           onBlur={handleInputBlur}
                           onKeyDown={blockInvalidNumberChars}
                           onInput={sanitizeNumberInput}
-                          className="flex-1 text-center bg-transparent py-3 text-white placeholder-gray-500 focus:outline-none text-xs font-mono" 
+                          className="flex-1 text-center bg-transparent py-3 text-white placeholder-gray-500 focus:outline-none text-xs font-mono min-w-0" 
                           placeholder="07 00 00 00 00" 
                         />
                       </div>
