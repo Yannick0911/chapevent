@@ -24,7 +24,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr" className={`${inter.variable} ${outfit.variable}`}>
-      <body className="bg-background text-white min-h-screen selection:bg-primary/30 overflow-x-hidden overscroll-y-none">
+      <body className="bg-background text-white min-h-screen selection:bg-primary/30 overflow-x-hidden">
         {children}
       </body>
     </html>

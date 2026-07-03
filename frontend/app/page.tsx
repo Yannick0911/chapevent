@@ -792,7 +792,7 @@ export default function Home() {
         </div>
       )}
 
-      <main className="max-w-md mx-auto min-h-screen relative shadow-2xl bg-[#080711] border-x border-white/5 flex flex-col justify-between p-3 md:p-6 w-full box-border overflow-x-hidden" ref={containerRef}>
+      <main className="max-w-md mx-auto min-h-[100dvh] relative shadow-2xl bg-[#080711] border-x border-white/5 p-3 md:p-6 w-full box-border pb-24" ref={containerRef}>
         {/* Glow backgrounds */}
         <div className="absolute top-[-10%] left-[-10%] w-[45%] h-[45%] bg-[#84CC16]/5 rounded-full blur-[140px] pointer-events-none" />
         <div className="absolute bottom-[-10%] right-[-10%] w-[35%] h-[35%] bg-[#F43F5E]/5 rounded-full blur-[120px] pointer-events-none" />
@@ -864,7 +864,7 @@ export default function Home() {
           )}
 
           {!success ? (
-            <form ref={formRef} onSubmit={handleSubmit} className="glass rounded-3xl relative flex flex-col border border-white/5 animate-item w-full box-border mt-2 mb-12">
+            <form ref={formRef} onSubmit={handleSubmit} className="glass rounded-3xl relative w-full h-auto box-border mt-2 mb-12">
               
               {/* Laser Progress Bar */}
               <div className="absolute top-0 left-0 right-0 h-1 bg-white/5 overflow-hidden z-20">
@@ -971,7 +971,7 @@ export default function Home() {
                               value={session.date_session}
                               onChange={(e) => updateSession(idx, 'date_session', e.target.value)}
                               min={todayStr} 
-                              className="step-2-input bg-black/40 border border-white/10 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all text-xs min-w-0 box-border w-[85%] max-w-[250px] mx-auto block text-center py-3 rounded-xl" 
+                              className="step-2-input bg-black/40 border border-white/10 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all text-xs min-w-0 box-border w-[85%] max-w-[250px] mx-auto block text-center py-3 rounded-xl appearance-none [&::-webkit-datetime-edit]:w-full [&::-webkit-datetime-edit]:text-center [&::-webkit-date-and-time-value]:text-center flex justify-center items-center" 
                             />
                           </div>
                           <div className="flex flex-col w-full gap-4 items-center justify-center">
@@ -982,7 +982,7 @@ export default function Home() {
                                 type="time" 
                                 value={session.heure_debut}
                                 onChange={(e) => updateSession(idx, 'heure_debut', e.target.value)}
-                                className="step-2-input bg-black/40 border border-white/10 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all text-xs min-w-0 box-border w-[85%] max-w-[250px] mx-auto block text-center py-3 rounded-xl" 
+                                className="step-2-input bg-black/40 border border-white/10 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all text-xs min-w-0 box-border w-[85%] max-w-[250px] mx-auto block text-center py-3 rounded-xl appearance-none [&::-webkit-datetime-edit]:w-full [&::-webkit-datetime-edit]:text-center [&::-webkit-date-and-time-value]:text-center flex justify-center items-center" 
                               />
                             </div>
                             <div className="w-full">
@@ -992,7 +992,7 @@ export default function Home() {
                                 type="time" 
                                 value={session.heure_fin}
                                 onChange={(e) => updateSession(idx, 'heure_fin', e.target.value)}
-                                className="step-2-input bg-black/40 border border-white/10 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all text-xs min-w-0 box-border w-[85%] max-w-[250px] mx-auto block text-center py-3 rounded-xl" 
+                                className="step-2-input bg-black/40 border border-white/10 px-3 text-white focus:outline-none focus:border-[#84CC16] transition-all text-xs min-w-0 box-border w-[85%] max-w-[250px] mx-auto block text-center py-3 rounded-xl appearance-none [&::-webkit-datetime-edit]:w-full [&::-webkit-datetime-edit]:text-center [&::-webkit-date-and-time-value]:text-center flex justify-center items-center" 
                               />
                             </div>
                           </div>
