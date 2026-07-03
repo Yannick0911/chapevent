@@ -673,7 +673,7 @@ export default function PublicVibePage() {
 
                 <div className="pt-2">
                   <label className="block text-[9px] font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Pseudo Réseau Social (Optionnel)</label>
-                  <div className="flex gap-2">
+                  <div className="w-full flex items-center gap-2 box-border overflow-hidden">
                     <div className="flex gap-1 bg-white/5 p-1 rounded-xl border border-white/10 shrink-0">
                       <button
                         type="button"
@@ -697,7 +697,7 @@ export default function PublicVibePage() {
                       onFocus={handleInputFocus}
                       onBlur={handleInputBlur}
                       placeholder="@mon_pseudo"
-                      className="flex-1 bg-white/5 border border-white/10 rounded-xl py-2 px-3 text-xs text-white placeholder-gray-600 focus:outline-none"
+                      className="min-w-0 flex-1 box-border bg-white/5 border border-white/10 rounded-xl py-2 px-3 text-xs text-white placeholder-gray-600 focus:outline-none"
                     />
                   </div>
                   <div className="flex items-center gap-2 mt-3">

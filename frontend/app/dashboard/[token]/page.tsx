@@ -158,10 +158,10 @@ export default function OrganizerDashboard() {
 
   useEffect(() => {
     fetchEventData();
-    const interval = setInterval(() => {
+    const intervalId = setInterval(() => {
       fetchEventData(true);
     }, 10000);
-    return () => clearInterval(interval);
+    return () => clearInterval(intervalId);
   }, [token]);
 
   /**
