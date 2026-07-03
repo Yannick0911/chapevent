@@ -864,7 +864,7 @@ export default function Home() {
           )}
 
           {!success ? (
-            <form ref={formRef} onSubmit={handleSubmit} className="glass rounded-3xl relative w-full h-auto box-border mt-2 mb-12">
+            <form ref={formRef} onSubmit={handleSubmit} className="glass rounded-3xl relative w-full h-auto box-border mt-2 mb-12 overflow-x-hidden">
               
               {/* Laser Progress Bar */}
               <div className="absolute top-0 left-0 right-0 h-1 bg-white/5 overflow-hidden z-20">
@@ -880,7 +880,7 @@ export default function Home() {
                 {/* Etape 1 : Le Hook */}
                 <div 
                   ref={panel1Ref} 
-                  className="col-start-1 row-start-1 w-full pt-12 px-3 sm:px-6 pb-6 flex flex-col justify-between h-auto"
+                  className="col-start-1 row-start-1 w-full pt-12 px-3 sm:px-6 pb-6 flex flex-col justify-between h-auto will-change-transform box-border"
                   style={{ display: "flex" }}
                 >
                   {/* Stroke Text background */}
@@ -928,7 +928,7 @@ export default function Home() {
                 {/* Etape 2 : Le Spot & Timing */}
                 <div 
                   ref={panel2Ref} 
-                  className="col-start-1 row-start-1 w-full pt-12 px-3 sm:px-6 pb-6 flex flex-col justify-between h-auto"
+                  className="col-start-1 row-start-1 w-full pt-12 px-3 sm:px-6 pb-6 flex flex-col justify-between h-auto will-change-transform box-border"
                   style={{ display: "none" }}
                 >
                   {/* Stroke Text background */}
@@ -1111,7 +1111,7 @@ export default function Home() {
                 {/* Etape 3 : Le Prix & Le Flex */}
                 <div 
                   ref={panel3Ref} 
-                  className="col-start-1 row-start-1 w-full pt-12 px-3 sm:px-6 pb-6 flex flex-col justify-between h-auto"
+                  className="col-start-1 row-start-1 w-full pt-12 px-3 sm:px-6 pb-6 flex flex-col justify-between h-auto will-change-transform box-border"
                   style={{ display: "none" }}
                 >
                   {/* Stroke Text background */}
@@ -1195,7 +1195,7 @@ export default function Home() {
                 {/* Etape 4 : L'Affiche & Organisateur */}
                 <div 
                   ref={panel4Ref} 
-                  className="col-start-1 row-start-1 w-full pt-12 px-3 sm:px-6 pb-6 flex flex-col justify-between h-auto"
+                  className="col-start-1 row-start-1 w-full pt-12 px-3 sm:px-6 pb-6 flex flex-col justify-between h-auto will-change-transform box-border"
                   style={{ display: "none" }}
                 >
                   {/* Stroke Text background */}
@@ -1216,7 +1216,7 @@ export default function Home() {
                     </div>
                     <h2 className="text-xl font-display font-black text-[#84CC16] text-center uppercase tracking-tight stagger-item">L'Affiche & Organisateur</h2>
                     
-                    <div className="flex gap-4 items-center stagger-item">
+                    <div className="flex flex-col sm:flex-row gap-4 items-center sm:items-start w-full box-border stagger-item">
                       {/* Interactive 9:16 Portrait Upload box */}
                       <div className="flex flex-col items-center">
                         <label className="block text-[10px] font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Affiche (9:16)</label>
@@ -1263,7 +1263,7 @@ export default function Home() {
                       </div>
 
                       {/* Description / Mood */}
-                      <div className="flex-1">
+                      <div className="w-full flex-1 min-w-0 box-border">
                         <label className="block text-[10px] font-semibold text-gray-400 mb-1 uppercase tracking-wider flex items-center gap-1">
                           <Flame className="h-3 w-3 text-[#84CC16]" /> Le mood de la soirée ?
                         </label>
@@ -1314,7 +1314,7 @@ export default function Home() {
                       <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Numéro Wave de réception</label>
                       
                       {/* Fixed prefix visual field */}
-                      <div className="relative flex items-center bg-white/5 border-b border-white/20 rounded-lg pr-4">
+                      <div className="relative flex items-center bg-white/5 border-b border-white/20 rounded-lg pr-4 w-full box-border">
                         <div className="pl-3 pr-2 flex items-center pointer-events-none gap-1 border-r border-white/10 mr-2 py-3">
                           <Phone className="h-4 w-4 text-gray-400" />
                           <span className="text-xs font-bold text-[#84CC16]">+225</span>
@@ -1359,7 +1359,7 @@ export default function Home() {
                 {/* Etape 5 : Récapitulatif (Ticket Preview) */}
                 <div 
                   ref={panel5Ref} 
-                  className="col-start-1 row-start-1 w-full pt-12 px-3 sm:px-6 pb-6 flex flex-col justify-between h-auto"
+                  className="col-start-1 row-start-1 w-full pt-12 px-3 sm:px-6 pb-6 flex flex-col justify-between h-auto will-change-transform box-border"
                   style={{ display: "none" }}
                 >
                   {/* Stroke Text background */}
