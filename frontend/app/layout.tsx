@@ -30,7 +30,7 @@ export default function RootLayout({
         {children}
         <Link 
           href="/about" 
-          className="fixed bottom-6 left-6 z-50 p-3 rounded-full bg-white/5 border border-white/10 text-gray-400 hover:text-white hover:bg-white/10 hover:border-white/20 transition-all backdrop-blur-md shadow-lg"
+          className="fixed top-6 right-6 sm:top-10 sm:right-10 z-[100] p-3 rounded-full bg-[#84CC16] text-black hover:bg-[#a3e635] shadow-[0_0_15px_rgba(132,204,22,0.4)] transition-all flex items-center justify-center"
           title="À propos de ChapEvent"
         >
           <Info className="h-5 w-5" />
