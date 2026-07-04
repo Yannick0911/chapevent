@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { gsap } from "gsap";
 import { 
   Copy, 
@@ -797,11 +798,19 @@ export default function Home() {
         <div className="absolute bottom-[-10%] right-[-10%] w-[35%] h-[35%] bg-[#F43F5E]/5 rounded-full blur-[120px] pointer-events-none" />
 
         <div className="w-full relative z-10 flex-1 flex flex-col justify-between">
-          <div className="text-center my-4 animate-item">
-            <h1 className="text-4xl font-display font-black tracking-tight mb-1 uppercase text-white">
-              Chap<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#84CC16] to-[#F43F5E]">Event</span>
-            </h1>
-            <p className="text-gray-400 text-xs tracking-wide">La billetterie flash sans friction d'Abidjan.</p>
+          <div className="text-center my-4 animate-item relative inline-flex items-center justify-center w-full max-w-[300px] mx-auto">
+            <div className="text-center">
+              <h1 className="text-4xl font-display font-black tracking-tight mb-1 uppercase text-white">
+                Chap<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#84CC16] to-[#F43F5E]">Event</span>
+              </h1>
+              <p className="text-gray-400 text-xs tracking-wide">La billetterie flash sans friction d'Abidjan.</p>
+            </div>
+            <Link 
+              href="/about" 
+              className="absolute -right-4 top-2 p-1.5 rounded-full bg-white/5 border border-white/10 text-gray-400 hover:text-black hover:bg-[#84CC16] transition-all"
+            >
+              <Info className="h-4 w-4" />
+            </Link>
           </div>
 
           {(recentAdmin.length > 0 || recentPublic.length > 0 || recentPortier.length > 0) && !success && step === 1 && (
