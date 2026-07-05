@@ -37,6 +37,27 @@ const AnimatedCounter = ({ end, duration = 2000, suffix = "" }: { end: number, d
 };
 
 export default function AboutPage() {
+  const bg1Ref = useRef<HTMLDivElement>(null);
+  const bg2Ref = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrolled = window.scrollY;
+      if (bg1Ref.current) bg1Ref.current.style.transform = `translateY(${scrolled * 0.4}px)`;
+      if (bg2Ref.current) bg2Ref.current.style.transform = `translateY(-${scrolled * 0.3}px)`;
+      if (heroRef.current) {
+        heroRef.current.style.transform = `translateY(${scrolled * 0.25}px)`;
+        heroRef.current.style.opacity = Math.max(1 - scrolled / 350, 0).toString();
+      }
+    };
+    
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   const glassStyle = {
     background: "rgba(0, 0, 0, 0.45)",
     backdropFilter: "blur(12px)",
@@ -45,14 +66,16 @@ export default function AboutPage() {
 
   return (
     <div className="max-w-md mx-auto min-h-[100dvh] relative bg-[#080711] text-white p-6 pb-24 overflow-x-hidden">
-      <div className="fixed top-[-10%] left-[-10%] w-[45%] h-[45%] bg-[#84CC16]/10 rounded-full blur-[140px] pointer-events-none" />
-      <div className="fixed bottom-[-10%] right-[-10%] w-[35%] h-[35%] bg-[#F43F5E]/10 rounded-full blur-[120px] pointer-events-none" />
+      {/* Backgrounds avec Refs pour le parallaxe */}
+      <div ref={bg1Ref} className="fixed top-[-10%] left-[-10%] w-[45%] h-[45%] bg-[#84CC16]/10 rounded-full blur-[140px] pointer-events-none will-change-transform" />
+      <div ref={bg2Ref} className="fixed bottom-[-10%] right-[-10%] w-[35%] h-[35%] bg-[#F43F5E]/10 rounded-full blur-[120px] pointer-events-none will-change-transform" />
 
       <Link href="/" className="inline-flex items-center gap-2 text-gray-400 hover:text-white transition-colors mb-8 text-sm font-medium relative z-10">
         <ArrowLeft className="h-4 w-4" /> Retour à l'accueil
       </Link>
 
-      <div className="text-center mb-10 relative z-10">
+      {/* Hero avec Ref pour le parallaxe et le fade out */}
+      <div ref={heroRef} className="text-center mb-10 relative z-10 will-change-transform">
         <h1 className="text-4xl font-display font-black uppercase tracking-tight leading-tight">
           L'Événementiel <br/><span className="text-transparent bg-clip-text bg-gradient-to-r from-[#84CC16] to-[#F43F5E]">Sans Friction</span>
         </h1>
