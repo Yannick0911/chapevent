@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Zap, Rocket, Smartphone, QrCode, CheckCircle, ShieldCheck, Activity } from "lucide-react";
+import { ArrowLeft, PlayCircle, Zap, Rocket, Smartphone, QrCode, CheckCircle, ShieldCheck, Activity, MessageSquare, Instagram, Twitter, Facebook, HelpCircle } from "lucide-react";
 
 export default function AboutPage() {
   const glassStyle = {
@@ -19,71 +19,140 @@ export default function AboutPage() {
 
       <div className="text-center mb-10 relative z-10">
         <h1 className="text-4xl font-display font-black uppercase tracking-tight leading-tight">
-          La Fin de la <br/><span className="text-transparent bg-clip-text bg-gradient-to-r from-[#84CC16] to-[#F43F5E]">Friction.</span>
+          L'Événementiel <br/><span className="text-transparent bg-clip-text bg-gradient-to-r from-[#84CC16] to-[#F43F5E]">Sans Friction</span>
         </h1>
-        <p className="text-[#84CC16] text-xs mt-3 uppercase tracking-widest font-bold">L'ingénierie au service de l'événementiel</p>
+        <p className="text-[#84CC16] text-xs mt-3 uppercase tracking-widest font-bold">Pensé et développé à Abidjan</p>
       </div>
 
-      <div style={glassStyle} className="rounded-3xl p-6 mb-8 relative z-10">
+      {/* Placeholder Vidéo */}
+      <div style={glassStyle} className="rounded-3xl p-8 mb-8 relative z-10 flex flex-col items-center justify-center text-center border-dashed border-[#84CC16]/50">
+        <PlayCircle className="h-12 w-12 text-[#84CC16] mb-3 opacity-80" />
+        <h2 className="text-lg font-display font-bold uppercase text-white mb-1">Découvrir ChapEvent</h2>
+        <p className="text-xs text-gray-400">Vidéo de présentation en cours de montage</p>
+      </div>
+
+      <div style={glassStyle} className="rounded-3xl p-6 mb-10 relative z-10">
         <div className="flex items-center gap-3 border-b border-white/5 pb-4 mb-4">
           <Rocket className="h-5 w-5 text-[#F43F5E]" />
-          <h2 className="text-lg font-display font-bold uppercase">Le Constat</h2>
+          <h2 className="text-lg font-display font-bold uppercase">Notre Vision</h2>
         </div>
         <p className="text-sm text-gray-300 leading-relaxed mb-4">
-          L'industrie de la billetterie est malade. Le parcours d'achat classique exige de télécharger des applications lourdes, de créer des comptes inutiles, de mémoriser des mots de passe complexes et d'attendre des emails de confirmation qui finissent souvent dans les spams. <strong className="text-white">Chaque étape supplémentaire est une vente perdue.</strong>
-        </p>
-        <p className="text-sm text-gray-300 leading-relaxed">
-          ChapEvent a été forgé de toutes pièces à Abidjan par un développeur indépendant avec une conviction radicale : la technologie doit s'effacer au profit de l'expérience. Nous avons supprimé 100% des frictions habituelles pour créer un micro-SaaS d'une fluidité absolue.
+          La réalité locale exige des solutions locales. Fini les applications lourdes à télécharger, les inscriptions obligatoires et les mots de passe oubliés. ChapEvent est une billetterie flash qui s'intègre naturellement dans vos habitudes.
         </p>
       </div>
 
-      <h2 className="text-2xl font-display font-black uppercase text-center my-10 text-white relative z-10">L'Écosystème Parfait</h2>
+      <h2 className="text-2xl font-display font-black uppercase text-center my-10 text-white relative z-10">Tutoriel Détaillé</h2>
 
+      {/* Tuto Organisateur */}
       <div style={glassStyle} className="rounded-3xl p-6 mb-6 relative z-10 border-l-4 border-l-[#84CC16]">
-        <div className="flex items-center gap-3 mb-4">
+        <div className="flex items-center gap-3 mb-6 border-b border-white/5 pb-4">
           <div className="p-2 bg-[#84CC16]/10 rounded-xl"><Activity className="h-5 w-5 text-[#84CC16]" /></div>
-          <h3 className="text-md font-bold uppercase text-white">1. Le Contrôle : Organisateur</h3>
+          <h3 className="text-md font-bold uppercase text-white">L'Organisateur</h3>
         </div>
-        <p className="text-xs text-gray-400 mb-4 leading-relaxed">
-          Oubliez les processus de validation qui durent des jours. Vous avez une idée de soirée ? Elle peut être en ligne dans 60 secondes.
-        </p>
-        <ul className="space-y-4 text-xs text-gray-300">
-          <li className="flex items-start gap-3"><CheckCircle className="h-4 w-4 text-[#84CC16] shrink-0 mt-0.5"/> <span><strong>Architecture Sans Compte :</strong> Créez votre événement via un formulaire ultra-optimisé. Le système génère instantanément trois liens d'accès cryptés uniques (Public, Admin, Portier). Vous êtes le seul maître à bord.</span></li>
-          <li className="flex items-start gap-3"><CheckCircle className="h-4 w-4 text-[#84CC16] shrink-0 mt-0.5"/> <span><strong>Monitoring en Temps Réel :</strong> Le lien Admin vous donne accès à un Dashboard en direct. Suivez vos revenus, consultez la jauge de remplissage par catégorie de billet, et exportez la liste de vos invités sans aucun délai.</span></li>
-          <li className="flex items-start gap-3"><CheckCircle className="h-4 w-4 text-[#84CC16] shrink-0 mt-0.5"/> <span><strong>Encaissement Automatisé :</strong> Les fonds transitent via les agrégateurs locaux les plus sécurisés, garantissant une traçabilité totale de chaque transaction.</span></li>
-        </ul>
+        <div className="space-y-6">
+          <div>
+            <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-2 flex items-center gap-2"><span className="text-[#84CC16]">01.</span> Création Flash</h4>
+            <p className="text-xs text-gray-400 leading-relaxed">Remplissez les informations de base (nom, lieu, dates), définissez vos catégories de billets avec leurs tarifs, et uploadez votre affiche. La validation prend moins d'une minute.</p>
+          </div>
+          <div>
+            <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-2 flex items-center gap-2"><span className="text-[#84CC16]">02.</span> Les Liens Magiques</h4>
+            <p className="text-xs text-gray-400 leading-relaxed">Dès la validation, le système génère trois liens cryptés. Le lien Public à partager sur vos réseaux, le lien Admin pour votre suivi, et le lien Portier pour la sécurité.</p>
+          </div>
+          <div>
+            <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-2 flex items-center gap-2"><span className="text-[#84CC16]">03.</span> Monitoring Live</h4>
+            <p className="text-xs text-gray-400 leading-relaxed">Depuis votre lien Admin, suivez les ventes en temps réel, consultez la jauge restante et analysez les revenus. Vous pouvez exporter la liste des invités à tout moment.</p>
+          </div>
+        </div>
       </div>
 
+      {/* Tuto Invité */}
       <div style={glassStyle} className="rounded-3xl p-6 mb-6 relative z-10 border-l-4 border-l-[#06B6D4]">
-        <div className="flex items-center gap-3 mb-4">
+        <div className="flex items-center gap-3 mb-6 border-b border-white/5 pb-4">
           <div className="p-2 bg-[#06B6D4]/10 rounded-xl"><Smartphone className="h-5 w-5 text-[#06B6D4]" /></div>
-          <h3 className="text-md font-bold uppercase text-white">2. La Vitesse : L'Invité</h3>
+          <h3 className="text-md font-bold uppercase text-white">L'Invité</h3>
         </div>
-        <p className="text-xs text-gray-400 mb-4 leading-relaxed">
-          Nous avons réduit le tunnel de conversion à son strict minimum. Un client intéressé est un client converti en moins d'une minute.
-        </p>
-        <ul className="space-y-4 text-xs text-gray-300">
-          <li className="flex items-start gap-3"><CheckCircle className="h-4 w-4 text-[#06B6D4] shrink-0 mt-0.5"/> <span><strong>Achat Éclair :</strong> L'utilisateur clique sur le lien, sélectionne sa catégorie, tape son numéro et paie via Mobile Money. C'est tout. Aucun formulaire d'inscription intrusif.</span></li>
-          <li className="flex items-start gap-3"><CheckCircle className="h-4 w-4 text-[#06B6D4] shrink-0 mt-0.5"/> <span><strong>Délivrance via WhatsApp :</strong> Fini les billets perdus. Dès le paiement validé, notre serveur autonome envoie instantanément le ticket et le QR Code haute définition directement sur le numéro WhatsApp de l'acheteur.</span></li>
-        </ul>
+        <div className="space-y-6">
+          <div>
+            <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-2 flex items-center gap-2"><span className="text-[#06B6D4]">01.</span> Réservation Express</h4>
+            <p className="text-xs text-gray-400 leading-relaxed">Cliquez sur le lien public partagé par l'organisateur. Choisissez votre type de billet et indiquez votre nom et numéro.</p>
+          </div>
+          <div>
+            <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-2 flex items-center gap-2"><span className="text-[#06B6D4]">02.</span> Paiement Local</h4>
+            <p className="text-xs text-gray-400 leading-relaxed">Réglez de manière fluide et sécurisée via les solutions Mobile Money locales sans quitter l'interface.</p>
+          </div>
+          <div>
+            <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-2 flex items-center gap-2"><span className="text-[#06B6D4]">03.</span> Réception WhatsApp</h4>
+            <p className="text-xs text-gray-400 leading-relaxed">Votre billet et son QR Code unique arrivent instantanément sur votre WhatsApp. Présentez simplement la discussion à l'entrée.</p>
+          </div>
+        </div>
       </div>
 
+      {/* Tuto Portier */}
       <div style={glassStyle} className="rounded-3xl p-6 mb-10 relative z-10 border-l-4 border-l-[#F43F5E]">
-        <div className="flex items-center gap-3 mb-4">
+        <div className="flex items-center gap-3 mb-6 border-b border-white/5 pb-4">
           <div className="p-2 bg-[#F43F5E]/10 rounded-xl"><ShieldCheck className="h-5 w-5 text-[#F43F5E]" /></div>
-          <h3 className="text-md font-bold uppercase text-white">3. La Sécurité : Le Portier</h3>
+          <h3 className="text-md font-bold uppercase text-white">Le Portier</h3>
         </div>
-        <p className="text-xs text-gray-400 mb-4 leading-relaxed">
-          Une file d'attente bloquée à l'entrée est le pire ennemi d'une soirée réussie. Nous avons conçu une interface de scan robuste et intraitable.
-        </p>
-        <ul className="space-y-4 text-xs text-gray-300">
-          <li className="flex items-start gap-3"><CheckCircle className="h-4 w-4 text-[#F43F5E] shrink-0 mt-0.5"/> <span><strong>Zéro Installation :</strong> Le personnel de sécurité ouvre simplement le lien Portier sur n'importe quel smartphone avec appareil photo. La web-app se charge de tout.</span></li>
-          <li className="flex items-start gap-3"><CheckCircle className="h-4 w-4 text-[#F43F5E] shrink-0 mt-0.5"/> <span><strong>Validation Inviolable :</strong> Chaque QR code est unique et lié cryptographiquement à la transaction. Le scan est immédiat et le système bloque à la seconde les tentatives de duplication ou les faux billets.</span></li>
-        </ul>
+        <div className="space-y-6">
+          <div>
+            <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-2 flex items-center gap-2"><span className="text-[#F43F5E]">01.</span> Accès Sans Appli</h4>
+            <p className="text-xs text-gray-400 leading-relaxed">Ouvrez le lien Portier fourni par l'organisateur sur le navigateur de votre smartphone. Le système utilise directement votre appareil photo.</p>
+          </div>
+          <div>
+            <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-2 flex items-center gap-2"><span className="text-[#F43F5E]">02.</span> Scan & Validation</h4>
+            <p className="text-xs text-gray-400 leading-relaxed">Pointez l'appareil vers le téléphone du client. Le scan indique immédiatement si le billet est valide ou déjà consommé.</p>
+          </div>
+        </div>
       </div>
 
-      {/* Footer tres discret avec la mention de la commission */}
-      <div className="text-center mt-16 relative z-10 border-t border-white/5 pt-8">
+      {/* FAQ */}
+      <div style={glassStyle} className="rounded-3xl p-6 mb-10 relative z-10">
+        <div className="flex items-center gap-3 border-b border-white/5 pb-4 mb-6">
+          <HelpCircle className="h-5 w-5 text-white" />
+          <h2 className="text-lg font-display font-bold uppercase">Questions Fréquentes</h2>
+        </div>
+        <div className="space-y-5">
+          <div>
+            <h3 className="text-sm font-bold text-[#84CC16] mb-1">Faut-il créer un compte ?</h3>
+            <p className="text-xs text-gray-400 leading-relaxed">Absolument pas. L'expérience est conçue pour être sans friction pour tout le monde.</p>
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-[#84CC16] mb-1">Comment retrouver mon billet ?</h3>
+            <p className="text-xs text-gray-400 leading-relaxed">Votre billet vous est envoyé sur WhatsApp. Si vous perdez la discussion, utilisez l'outil de récupération sur la page d'accueil avec votre numéro.</p>
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-[#84CC16] mb-1">Les paiements sont-ils sécurisés ?</h3>
+            <p className="text-xs text-gray-400 leading-relaxed">Oui, toutes les transactions sont traitées par des agrégateurs certifiés. ChapEvent ne stocke aucune donnée bancaire.</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Livre d'or */}
+      <div style={glassStyle} className="rounded-3xl p-6 mb-10 relative z-10">
+        <div className="flex items-center gap-3 border-b border-white/5 pb-4 mb-6">
+          <MessageSquare className="h-5 w-5 text-white" />
+          <h2 className="text-lg font-display font-bold uppercase">Livre d'Or</h2>
+        </div>
+        <div className="space-y-4">
+          <div className="bg-white/5 p-4 rounded-xl">
+            <p className="text-xs text-gray-300 italic mb-2">"La billetterie la plus rapide que j'ai utilisée. En 2 clics j'avais mon ticket sur WhatsApp."</p>
+            <p className="text-[10px] text-[#84CC16] font-bold uppercase tracking-wider">— Marc, Participant</p>
+          </div>
+          <div className="bg-white/5 p-4 rounded-xl">
+            <p className="text-xs text-gray-300 italic mb-2">"Créer un événement et suivre ses ventes sans se prendre la tête, un vrai soulagement pour nos soirées."</p>
+            <p className="text-[10px] text-[#06B6D4] font-bold uppercase tracking-wider">— Sarah, Organisatrice</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Reseaux Sociaux Placholders */}
+      <div className="flex justify-center gap-6 mb-10 relative z-10">
+        <a href="#" className="p-3 bg-white/5 rounded-full hover:bg-white/10 transition-colors text-white"><Instagram className="h-5 w-5" /></a>
+        <a href="#" className="p-3 bg-white/5 rounded-full hover:bg-white/10 transition-colors text-white"><Twitter className="h-5 w-5" /></a>
+        <a href="#" className="p-3 bg-white/5 rounded-full hover:bg-white/10 transition-colors text-white"><Facebook className="h-5 w-5" /></a>
+      </div>
+
+      <div className="text-center mt-12 relative z-10 border-t border-white/5 pt-8">
         <p className="text-[10px] text-gray-600 mb-4 px-4 leading-relaxed text-justify">
           L'utilisation de la plateforme implique l'acceptation de nos conditions. Afin de maintenir l'infrastructure technique, de garantir la sécurité des transactions et de rémunérer le développement indépendant, une commission transparente est appliquée sur le volume des ventes ou intégrée aux frais de transaction.
         </p>
