@@ -4,7 +4,7 @@ from models import Evenement, CategorieBillet, LienAcces
 
 def test_race_condition_surreservation(client, db_session):
     # 1. Création d'un événement factice
-    event = Evenement(nom="Test Race", lieu="Abidjan", telephone_organisateur="0707070707")
+    event = Evenement(nom="Test Race", lieu="Abidjan", telephone_organisateur="0707070707", numero_wave="0707000000")
     db_session.add(event)
     db_session.commit()
 
