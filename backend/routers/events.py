@@ -6,6 +6,8 @@ import secrets
 import uuid
 import hmac
 import hashlib
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 
 from database import SessionLocal
 import models
@@ -19,6 +21,8 @@ publiques et administratives, la gestion des webhooks (CinetPay), et le scan de 
 
 router = APIRouter(prefix="/events", tags=["events"])
 
+limiter = Limiter(key_func=get_remote_address)
+
 def get_db():
     db = SessionLocal()
     try:
@@ -31,7 +35,9 @@ import os
 import shutil
 
 @router.post("", response_model=schemas.EvenementResponse, status_code=status.HTTP_201_CREATED)
+@limiter.limit("5/minute")
 def create_event(
+    request: Request,
     data: str = Form(...),
     affiche: UploadFile = File(None),
     db: Session = Depends(get_db)
@@ -273,8 +279,9 @@ class RecoverRequest(BaseModel):
     phone: str
 
 @router.post("/recover")
-def recover_access(request: RecoverRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
-    phone = request.phone
+@limiter.limit("3/minute")
+def recover_access(request: Request, payload: RecoverRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    phone = payload.phone
 
     # Organisateur
     events = db.query(models.Evenement).filter(models.Evenement.telephone_organisateur == phone).all()

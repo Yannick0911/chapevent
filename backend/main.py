@@ -14,6 +14,9 @@ from fastapi.staticfiles import StaticFiles
 import models
 import os
 import shutil
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from routers.events import limiter
 
 # Helper pour obtenir une session de base de données dans les routes FastAPI
 def get_db():
@@ -76,6 +79,8 @@ async def lifespan(app: FastAPI):
     scheduler.shutdown()
 
 app = FastAPI(title="ChapEvent API", lifespan=lifespan)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 # Configuration CORS pour autoriser le frontend (Next.js) à communiquer avec l'API
 origins = [
