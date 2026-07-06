@@ -103,7 +103,7 @@ export default function AboutPage() {
         </div>
       </div>
 
-      <div style={glassStyle} className="rounded-3xl p-8 mb-8 relative z-10 flex flex-col items-center justify-center text-center border-dashed border-[#84CC16]/50">
+      <div style={glassStyle} className="rounded-3xl p-8 mb-12 relative z-10 flex flex-col items-center justify-center text-center border-dashed border-[#84CC16]/50 aspect-[9/16] w-[75%] max-w-[280px] mx-auto shadow-[0_0_30px_rgba(132,204,22,0.15)]">
         <PlayCircle className="h-12 w-12 text-[#84CC16] mb-3 opacity-80" />
         <h2 className="text-lg font-display font-bold uppercase text-white mb-1">Découvrir ChapEvent</h2>
         <p className="text-xs text-gray-400">Vidéo de présentation en cours de montage</p>
