@@ -3,7 +3,7 @@ Point d'entrée principal de l'application backend ChapEvent (FastAPI).
 Gère l'initialisation de l'application, la configuration CORS, l'inclusion des routeurs,
 ainsi que les tâches en arrière-plan (ex: Payout automatisé).
 """
-from fastapi import FastAPI, UploadFile, File, Depends, HTTPException, Header
+from fastapi import FastAPI, UploadFile, File, Depends, HTTPException, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -94,6 +94,13 @@ app.add_middleware(
     allow_methods=["*"], # Autorise tous les verbes HTTP (GET, POST, PUT, DELETE, etc.)
     allow_headers=["*"], # Autorise tous les headers
 )
+
+@app.middleware("http")
+async def add_csp_header(request: Request, call_next):
+    response = await call_next(request)
+    # Autorise explicitement les requêtes vers le backend
+    response.headers["Content-Security-Policy"] = "default-src 'self'; connect-src 'self' http://localhost:8000;"
+    return response
 
 @app.get("/api/superadmin/metrics")
 def get_superadmin_metrics(x_superadmin_token: str = Header(...), db: Session = Depends(get_db)):
