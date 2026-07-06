@@ -197,7 +197,7 @@ def buy_ticket(token_public: str, request: schemas.TicketBuyRequest, background_
     ticket_counter = 1
 
     for achat in request.achats:
-        cat = db.query(models.CategorieBillet).filter(models.CategorieBillet.id == achat.categorie_id).first()
+        cat = db.query(models.CategorieBillet).filter(models.CategorieBillet.id == achat.categorie_id).with_for_update().first()
         if not cat or cat.evenement_id != evenement.id:
             raise HTTPException(status_code=400, detail=f"Catégorie de billet invalide: {achat.categorie_id}")
 
