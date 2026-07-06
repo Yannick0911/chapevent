@@ -16,6 +16,11 @@ def test_race_condition_surreservation(client, db_session):
     lien = LienAcces(evenement_id=event.id, token_public="token_race_123", token_admin="admin_123", token_portier="port_123")
     db_session.add(lien)
     db_session.commit()
+
+    # SAUVEGARDE DE L'ID AVANT LA FERMETURE DE LA SESSION (Évite le DetachedInstanceError)
+    target_cat_id = cat.id
+
+    # LIBÉRATION EXPLICITE DU VERROU SQLITE
     db_session.close()
 
     # 4. Fonction qui simule un achat client
@@ -28,10 +33,12 @@ def test_race_condition_surreservation(client, db_session):
                     "prenom_acheteur": "Bot",
                     "telephone_acheteur": "0707070707",
                     "is_public": False,
-                    "achats": [{"categorie_id": cat.id, "quantite": 1}]
+                    "achats": [{"categorie_id": target_cat_id, "quantite": 1}]
                 }
             )
-        except Exception:
+        except Exception as e:
+            # On affiche la vraie erreur dans la console au cas où
+            print(f"\nBot bloqué par SQLite: {e}")
             class MockResponse:
                 status_code = 500
             return MockResponse()
