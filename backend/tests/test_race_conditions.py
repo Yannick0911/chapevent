@@ -16,6 +16,7 @@ def test_race_condition_surreservation(client, db_session):
     lien = LienAcces(evenement_id=event.id, token_public="token_race_123", token_admin="admin_123", token_portier="port_123")
     db_session.add(lien)
     db_session.commit()
+    db_session.close()
 
     # 4. Fonction qui simule un achat client
     def faire_achat():
