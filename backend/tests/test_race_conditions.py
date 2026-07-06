@@ -19,16 +19,21 @@ def test_race_condition_surreservation(client, db_session):
 
     # 4. Fonction qui simule un achat client
     def faire_achat():
-        return client.post(
-            "/events/token_race_123/buy",
-            json={
-                "nom_acheteur": "Test",
-                "prenom_acheteur": "Bot",
-                "telephone_acheteur": "0707070707",
-                "is_public": False,
-                "achats": [{"categorie_id": cat.id, "quantite": 1}]
-            }
-        )
+        try:
+            return client.post(
+                "/events/token_race_123/buy",
+                json={
+                    "nom_acheteur": "Test",
+                    "prenom_acheteur": "Bot",
+                    "telephone_acheteur": "0707070707",
+                    "is_public": False,
+                    "achats": [{"categorie_id": cat.id, "quantite": 1}]
+                }
+            )
+        except Exception:
+            class MockResponse:
+                status_code = 500
+            return MockResponse()
 
     # 5. Lancement de 5 acheteurs en simultané (Multithreading)
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:

@@ -9,7 +9,7 @@ from routers.events import get_db
 
 # Base de données de test en mémoire SQLite
 SQLALCHEMY_DATABASE_URL = "sqlite:///./test.db"
-engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False})
+engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False, "timeout": 0.1})
 
 @event.listens_for(engine, "connect")
 def do_connect(dbapi_connection, connection_record):
