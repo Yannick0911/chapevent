@@ -1,4 +1,5 @@
 import pytest
+from sqlalchemy import event
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -9,6 +10,17 @@ from routers.events import get_db
 # Base de données de test en mémoire SQLite
 SQLALCHEMY_DATABASE_URL = "sqlite:///./test.db"
 engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False})
+
+@event.listens_for(engine, "connect")
+def do_connect(dbapi_connection, connection_record):
+    # Désactive le comportement transactionnel par défaut de sqlite3
+    dbapi_connection.isolation_level = None
+
+@event.listens_for(engine, "begin")
+def do_begin(conn):
+    # Force SQLite à verrouiller la base dès le début (simule le FOR UPDATE globalement)
+    conn.exec_driver_sql("BEGIN IMMEDIATE")
+
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 @pytest.fixture(scope="session", autouse=True)
