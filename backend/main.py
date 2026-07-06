@@ -97,8 +97,8 @@ app.add_middleware(
 
 @app.get("/api/superadmin/metrics")
 def get_superadmin_metrics(x_superadmin_token: str = Header(...), db: Session = Depends(get_db)):
-    # Remplacer par une variable d'environnement en production
-    if x_superadmin_token != "CHAPE_MASTER_KEY_2026":
+    secret_token = os.getenv("SUPERADMIN_TOKEN")
+    if not secret_token or x_superadmin_token != secret_token:
         raise HTTPException(status_code=401, detail="Accès non autorisé")
 
     total_events = db.query(models.Evenement).count()
