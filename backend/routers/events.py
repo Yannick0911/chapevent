@@ -45,10 +45,28 @@ def create_event(
 
     url_affiche = None
     if affiche and affiche.filename:
-        if not affiche.content_type.startswith('image/'):
-            raise HTTPException(status_code=400, detail="Seules les images sont autorisees")
+        # 1. Verification de la taille (Max 5 Mo)
+        affiche.file.seek(0, os.SEEK_END)
+        if affiche.file.tell() > 5 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="Fichier trop volumineux (max 5 Mo)")
+        affiche.file.seek(0)
+        
+        # 2. Lecture des Magic Bytes (Signature binaire de l'en-tete)
+        header = affiche.file.read(2048)
+        affiche.file.seek(0)
+        
+        # 3. Attribution securisee de l'extension basee sur le vrai contenu
+        if header.startswith(b'\xff\xd8'):
+            file_ext = ".jpg"
+        elif header.startswith(b'\x89PNG\r\n\x1a\n'):
+            file_ext = ".png"
+        elif header.startswith(b'RIFF') and header[8:12] == b'WEBP':
+            file_ext = ".webp"
+        else:
+            raise HTTPException(status_code=400, detail="Format binaire invalide ou falsifie. Seuls JPEG, PNG et WEBP sont acceptes.")
+            
         os.makedirs("uploads", exist_ok=True)
-        file_ext = os.path.splitext(affiche.filename)[1]
+        # L'extension est forcee par le serveur, on ignore l'extension client (Protection anti-shell)
         file_name = f"{uuid.uuid4()}{file_ext}"
         file_path = os.path.join("uploads", file_name)
         with open(file_path, "wb") as buffer:
