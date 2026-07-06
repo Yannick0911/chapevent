@@ -3,7 +3,7 @@ Point d'entrée principal de l'application backend ChapEvent (FastAPI).
 Gère l'initialisation de l'application, la configuration CORS, l'inclusion des routeurs,
 ainsi que les tâches en arrière-plan (ex: Payout automatisé).
 """
-from fastapi import FastAPI, UploadFile, File, Depends, HTTPException
+from fastapi import FastAPI, UploadFile, File, Depends, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -94,6 +94,54 @@ app.add_middleware(
     allow_methods=["*"], # Autorise tous les verbes HTTP (GET, POST, PUT, DELETE, etc.)
     allow_headers=["*"], # Autorise tous les headers
 )
+
+@app.get("/api/superadmin/metrics")
+def get_superadmin_metrics(x_superadmin_token: str = Header(...), db: Session = Depends(get_db)):
+    # Remplacer par une variable d'environnement en production
+    if x_superadmin_token != "CHAPE_MASTER_KEY_2026":
+        raise HTTPException(status_code=401, detail="Accès non autorisé")
+
+    total_events = db.query(models.Evenement).count()
+    
+    # Nombre total de tickets vendus (statuts payés ou consommés)
+    total_tickets = db.query(models.Ticket).filter(
+        models.Ticket.statut.in_(["paid", "valide", "scanned", "boisson_recuperee"])
+    ).count()
+    
+    # Calcul des fonds actuellement séquestrés sur la plateforme
+    events_with_balance = db.query(models.Evenement).filter(models.Evenement.solde_virtuel > 0).all()
+    total_balance = sum(ev.solde_virtuel for ev in events_with_balance)
+
+    # Récupération des 20 derniers événements créés pour le monitoring
+    recent_events = db.query(models.Evenement).order_by(models.Evenement.id.desc()).limit(20).all()
+    recent_events_data = []
+    for ev in recent_events:
+        tickets_sold = db.query(models.Ticket).filter(
+            models.Ticket.evenement_id == ev.id,
+            models.Ticket.statut.in_(["paid", "valide", "scanned", "boisson_recuperee"])
+        ).count()
+        
+        # Calcul estimé de la commission (5% + 100 FCFA par ticket)
+        commission = (ev.solde_virtuel * 0.05) + (tickets_sold * 100) if ev.solde_virtuel > 0 else 0
+
+        recent_events_data.append({
+            "id": ev.id, 
+            "nom": ev.nom, 
+            "lieu": ev.lieu, 
+            "telephone": ev.telephone_organisateur,
+            "solde_en_attente": ev.solde_virtuel,
+            "commission_plateforme": commission,
+            "kyc_verified": ev.is_kyc_verified
+        })
+
+    return {
+        "global_metrics": {
+            "total_events": total_events,
+            "total_tickets_sold": total_tickets,
+            "total_funds_pending": total_balance
+        },
+        "recent_events": recent_events_data
+    }
 
 # Inclusion des routes spécifiques aux événements
 app.include_router(events.router)
