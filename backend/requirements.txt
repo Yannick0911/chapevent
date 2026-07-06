@@ -10,3 +10,6 @@ apscheduler==3.10.4
 gunicorn==22.0.0
 bleach==6.0.0
 slowapi
+pytest
+pytest-asyncio
+httpx
