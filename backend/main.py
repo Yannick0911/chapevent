@@ -110,16 +110,13 @@ def get_superadmin_metrics(x_superadmin_token: str = Header(...), db: Session = 
 
     total_events = db.query(models.Evenement).count()
     
-    # Nombre total de tickets vendus (statuts payés ou consommés)
     total_tickets = db.query(models.Ticket).filter(
         models.Ticket.statut.in_(["paid", "valide", "scanned", "boisson_recuperee"])
     ).count()
     
-    # Calcul des fonds actuellement séquestrés sur la plateforme
     events_with_balance = db.query(models.Evenement).filter(models.Evenement.solde_virtuel > 0).all()
     total_balance = sum(ev.solde_virtuel for ev in events_with_balance)
 
-    # Récupération des 20 derniers événements créés pour le monitoring
     recent_events = db.query(models.Evenement).order_by(models.Evenement.id.desc()).limit(20).all()
     recent_events_data = []
     for ev in recent_events:
@@ -128,7 +125,6 @@ def get_superadmin_metrics(x_superadmin_token: str = Header(...), db: Session = 
             models.Ticket.statut.in_(["paid", "valide", "scanned", "boisson_recuperee"])
         ).count()
         
-        # Calcul estimé de la commission (5% + 100 FCFA par ticket)
         commission = (ev.solde_virtuel * 0.05) + (tickets_sold * 100) if ev.solde_virtuel > 0 else 0
 
         recent_events_data.append({
