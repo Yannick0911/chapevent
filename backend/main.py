@@ -108,42 +108,81 @@ def get_superadmin_metrics(x_superadmin_token: str = Header(...), db: Session = 
     if not secret_token or x_superadmin_token != secret_token:
         raise HTTPException(status_code=401, detail="Accès non autorisé")
 
-    total_events = db.query(models.Evenement).count()
-    
-    total_tickets = db.query(models.Ticket).filter(
-        models.Ticket.statut.in_(["paid", "valide", "scanned", "boisson_recuperee"])
-    ).count()
-    
-    events_with_balance = db.query(models.Evenement).filter(models.Evenement.solde_virtuel > 0).all()
-    total_balance = sum(ev.solde_virtuel for ev in events_with_balance)
+    evenements = db.query(models.Evenement).order_by(models.Evenement.id.asc()).all()
+    tickets = db.query(models.Ticket).all()
 
-    recent_events = db.query(models.Evenement).order_by(models.Evenement.id.desc()).limit(20).all()
-    recent_events_data = []
-    for ev in recent_events:
-        tickets_sold = db.query(models.Ticket).filter(
-            models.Ticket.evenement_id == ev.id,
-            models.Ticket.statut.in_(["paid", "valide", "scanned", "boisson_recuperee"])
-        ).count()
+    total_revenue = 0
+    total_commission = 0
+    tickets_by_status = {"pending": 0, "paid": 0, "scanned": 0, "boisson_recuperee": 0}
+    chart_data = []
+
+    events_data = []
+    for ev in evenements:
+        ev_tickets = [t for t in tickets if t.evenement_id == ev.id]
         
-        commission = (ev.solde_virtuel * 0.05) + (tickets_sold * 100) if ev.solde_virtuel > 0 else 0
+        # Calcul des revenus réels (uniquement les billets confirmés)
+        ev_revenue = sum(t.categorie.prix for t in ev_tickets if t.statut in ["paid", "valide", "scanned", "boisson_recuperee"] and t.categorie)
+        paid_count = len([t for t in ev_tickets if t.statut in ["paid", "valide", "scanned", "boisson_recuperee"]])
+        
+        # Commission SaaS : 5% du revenu + 100 FCFA fixe par billet vendu
+        commission = (ev_revenue * 0.05) + (paid_count * 100) if ev_revenue > 0 else 0
+        
+        total_revenue += ev_revenue
+        total_commission += commission
 
-        recent_events_data.append({
-            "id": ev.id, 
-            "nom": ev.nom, 
-            "lieu": ev.lieu, 
-            "telephone": ev.telephone_organisateur,
-            "solde_en_attente": ev.solde_virtuel,
-            "commission_plateforme": commission,
-            "kyc_verified": ev.is_kyc_verified
+        # Pour la courbe d'évolution (simulée via la séquence des événements)
+        chart_data.append({
+            "nom": ev.nom[:10] + "...",
+            "revenu": ev_revenue,
+            "commission": commission,
+            "volume": len(ev_tickets)
         })
 
+        ticket_details = []
+        for t in ev_tickets:
+            if t.statut in tickets_by_status:
+                tickets_by_status[t.statut] += 1
+                
+            ticket_details.append({
+                "id": t.id,
+                "reference": t.reference,
+                "acheteur": f"{t.prenom_acheteur} {t.nom_acheteur}",
+                "telephone": t.telephone_acheteur,
+                "statut": t.statut,
+                "reseau": f"{t.plateforme_reseau}: {t.reseau_social}" if t.reseau_social else "N/A",
+                "categorie": t.categorie.nom if t.categorie else "Standard",
+                "prix": t.categorie.prix if t.categorie else 0
+            })
+
+        # Tri des tickets du plus récent au plus ancien
+        ticket_details.reverse()
+
+        events_data.append({
+            "id": ev.id,
+            "nom": ev.nom,
+            "lieu": ev.lieu,
+            "organisateur": ev.telephone_organisateur,
+            "wave": ev.numero_wave,
+            "kyc": ev.is_kyc_verified,
+            "solde_virtuel": ev.solde_virtuel,
+            "revenue_total": ev_revenue,
+            "commission_generee": commission,
+            "tickets": ticket_details
+        })
+
+    # Tri des événements du plus récent au plus ancien pour l'affichage
+    events_data.reverse()
+
     return {
-        "global_metrics": {
-            "total_events": total_events,
-            "total_tickets_sold": total_tickets,
-            "total_funds_pending": total_balance
+        "kpis": {
+            "total_events": len(evenements),
+            "total_tickets": len(tickets),
+            "total_revenue": total_revenue,
+            "total_commission": total_commission,
+            "tickets_by_status": tickets_by_status
         },
-        "recent_events": recent_events_data
+        "chart_data": chart_data,
+        "events": events_data
     }
 
 # Inclusion des routes spécifiques aux événements

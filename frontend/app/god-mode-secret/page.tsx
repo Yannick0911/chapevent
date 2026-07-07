@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { Lock, Activity, Users, DollarSign, Calendar, ShieldCheck, ShieldAlert, Loader2 } from "lucide-react";
+import React, { useState } from "react";
+import { Lock, Activity, Users, DollarSign, Database, ChevronDown, ChevronUp, Search, ShieldCheck, ShieldAlert, Loader2, Smartphone, Hash } from "lucide-react";
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 export default function GodModeDashboard() {
   const [token, setToken] = useState("");
@@ -9,23 +10,18 @@ export default function GodModeDashboard() {
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState("");
+  const [expandedEvent, setExpandedEvent] = useState<number | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
 
   const unlockDashboard = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-    setError("");
-
+    setLoading(true); setError("");
     try {
       const res = await fetch("http://localhost:8000/api/superadmin/metrics", {
-        headers: {
-          "x-superadmin-token": token
-        }
+        headers: { "x-superadmin-token": token }
       });
-
       if (!res.ok) throw new Error("Accès refusé. Clé incorrecte.");
-      
-      const dashboardData = await res.json();
-      setData(dashboardData);
+      setData(await res.json());
       setIsLocked(false);
     } catch (err: any) {
       setError(err.message);
@@ -34,124 +30,206 @@ export default function GodModeDashboard() {
     }
   };
 
-  const glassStyle = {
-    background: "rgba(255, 255, 255, 0.03)",
-    backdropFilter: "blur(12px)",
-    border: "1px solid rgba(255, 255, 255, 0.05)",
-  };
+  const glassStyle = { background: "rgba(255, 255, 255, 0.03)", backdropFilter: "blur(12px)", border: "1px solid rgba(255, 255, 255, 0.05)" };
 
   if (isLocked) {
     return (
       <div className="min-h-screen bg-[#080711] flex items-center justify-center p-6 relative overflow-hidden">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-[#84CC16]/10 rounded-full blur-[100px]" />
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-[#06B6D4]/10 rounded-full blur-[100px]" />
-        
-        <form onSubmit={unlockDashboard} style={glassStyle} className="p-8 rounded-2xl w-full max-w-sm relative z-10 text-center animate-in fade-in zoom-in-95 duration-500">
+        <form onSubmit={unlockDashboard} style={glassStyle} className="p-8 rounded-2xl w-full max-w-sm relative z-10 text-center animate-in fade-in zoom-in-95">
           <div className="mx-auto w-12 h-12 bg-white/5 rounded-full flex items-center justify-center mb-6 border border-white/10">
             <Lock className="w-5 h-5 text-gray-300" />
           </div>
-          <h1 className="text-2xl font-black text-white uppercase tracking-widest mb-6">God Mode</h1>
-          <input
-            type="password"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            placeholder="Master Key"
-            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-[#84CC16]/50 transition-colors mb-4 text-center tracking-widest"
-          />
+          <h1 className="text-2xl font-black text-white uppercase tracking-widest mb-6">Master Control</h1>
+          <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Clé d'accès requise" className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#84CC16]/50 transition-colors mb-4 text-center tracking-widest" />
           {error && <p className="text-[#F43F5E] text-xs font-bold uppercase tracking-wider mb-4">{error}</p>}
-          <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-[#84CC16] to-[#06B6D4] text-black font-black uppercase tracking-widest py-3 rounded-xl hover:opacity-90 transition-opacity flex justify-center items-center">
-            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Déverrouiller"}
+          <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-[#84CC16] to-[#06B6D4] text-black font-black uppercase tracking-widest py-3 rounded-xl hover:opacity-90 flex justify-center items-center">
+            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Initialiser"}
           </button>
         </form>
       </div>
     );
   }
 
-  const { global_metrics, recent_events } = data;
+  const { kpis, chart_data, events } = data;
+  
+  const filteredEvents = events.filter((ev: any) => 
+    ev.nom.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    ev.organisateur.includes(searchTerm)
+  );
 
   return (
-    <div className="min-h-screen bg-[#080711] text-white p-6 md:p-12 font-sans relative overflow-x-hidden">
-      <div className="absolute top-0 left-0 w-full h-96 bg-gradient-to-b from-[#84CC16]/10 to-transparent pointer-events-none" />
-      
-      <div className="max-w-6xl mx-auto relative z-10">
-        <header className="flex justify-between items-center mb-12">
+    <div className="min-h-[100dvh] bg-[#080711] text-white p-4 md:p-8 font-sans">
+      <div className="max-w-[1400px] mx-auto space-y-8">
+        
+        <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-white/10 pb-6">
           <div>
-            <h1 className="text-3xl font-black uppercase tracking-tighter">Monitoring Global</h1>
-            <p className="text-gray-400 text-sm mt-1">Super Admin Dashboard</p>
+            <h1 className="text-3xl md:text-4xl font-black uppercase tracking-tighter flex items-center gap-3">
+              <Database className="w-8 h-8 text-[#84CC16]" /> DATA CENTER
+            </h1>
+            <p className="text-gray-400 text-sm tracking-widest uppercase mt-1">Audit Global & Résolution de Contentieux</p>
           </div>
-          <button onClick={() => setIsLocked(true)} className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-lg text-xs font-bold uppercase tracking-wider border border-white/10 transition-colors">
-            Verrouiller
+          <button onClick={() => setIsLocked(true)} className="px-6 py-2 bg-red-500/10 text-red-400 hover:bg-red-500/20 rounded-lg text-xs font-bold uppercase tracking-wider border border-red-500/20 transition-colors">
+            Fermer la session
           </button>
         </header>
 
-        {/* Global Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-          <div style={glassStyle} className="p-6 rounded-2xl flex items-center gap-4 hover:border-[#84CC16]/30 transition-colors duration-500">
-            <div className="p-4 bg-[#84CC16]/10 rounded-xl"><DollarSign className="w-6 h-6 text-[#84CC16]" /></div>
-            <div>
-              <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Fonds Séquestrés</p>
-              <p className="text-3xl font-black tracking-tight">{global_metrics.total_funds_pending.toLocaleString()} <span className="text-lg text-[#84CC16]">FCFA</span></p>
+        {/* KPIs Majeurs */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            { label: "Volume Financier Total", value: `${kpis.total_revenue.toLocaleString()} FCFA`, icon: Activity, color: "text-[#06B6D4]" },
+            { label: "Commissions SaaS Nettes", value: `${kpis.total_commission.toLocaleString()} FCFA`, icon: DollarSign, color: "text-[#84CC16]" },
+            { label: "Billets Générés", value: kpis.total_tickets, sub: `Actifs: ${kpis.tickets_by_status.paid || 0} | Scannés: ${kpis.tickets_by_status.scanned || 0}`, icon: Hash, color: "text-purple-400" },
+            { label: "Base de Données", value: `${kpis.total_events} Événements`, icon: Users, color: "text-orange-400" }
+          ].map((stat, i) => (
+            <div key={i} style={glassStyle} className="p-6 rounded-2xl flex flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">{stat.label}</p>
+                <stat.icon className={`w-5 h-5 ${stat.color}`} />
+              </div>
+              <p className="text-2xl md:text-3xl font-black tracking-tight">{stat.value}</p>
+              {stat.sub && <p className="text-xs text-gray-400 font-medium">{stat.sub}</p>}
             </div>
-          </div>
-          <div style={glassStyle} className="p-6 rounded-2xl flex items-center gap-4 hover:border-[#06B6D4]/30 transition-colors duration-500">
-            <div className="p-4 bg-[#06B6D4]/10 rounded-xl"><Users className="w-6 h-6 text-[#06B6D4]" /></div>
-            <div>
-              <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Billets Vendus</p>
-              <p className="text-3xl font-black tracking-tight">{global_metrics.total_tickets_sold}</p>
-            </div>
-          </div>
-          <div style={glassStyle} className="p-6 rounded-2xl flex items-center gap-4 hover:border-purple-500/30 transition-colors duration-500">
-            <div className="p-4 bg-purple-500/10 rounded-xl"><Calendar className="w-6 h-6 text-purple-400" /></div>
-            <div>
-              <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Événements Actifs</p>
-              <p className="text-3xl font-black tracking-tight">{global_metrics.total_events}</p>
-            </div>
+          ))}
+        </div>
+
+        {/* Graphique d'évolution */}
+        <div style={glassStyle} className="p-6 rounded-2xl h-[400px] w-full flex flex-col">
+          <h2 className="text-sm font-bold uppercase tracking-widest text-gray-400 mb-6">Croissance Financière par Événement</h2>
+          <div className="flex-1 w-full min-h-0">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={chart_data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#06B6D4" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#06B6D4" stopOpacity={0}/>
+                  </linearGradient>
+                  <linearGradient id="colorCommission" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#84CC16" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#84CC16" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+                <XAxis dataKey="nom" stroke="#666" fontSize={10} tickLine={false} axisLine={false} />
+                <YAxis stroke="#666" fontSize={10} tickLine={false} axisLine={false} tickFormatter={(value) => `${value / 1000}k`} />
+                <Tooltip contentStyle={{ backgroundColor: '#080711', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px' }} />
+                <Area type="monotone" dataKey="revenu" stroke="#06B6D4" strokeWidth={2} fillOpacity={1} fill="url(#colorRevenue)" />
+                <Area type="monotone" dataKey="commission" stroke="#84CC16" strokeWidth={2} fillOpacity={1} fill="url(#colorCommission)" />
+              </AreaChart>
+            </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Recent Events Table */}
-        <div style={glassStyle} className="rounded-2xl overflow-hidden">
-          <div className="p-6 border-b border-white/5 flex items-center gap-2">
-            <Activity className="w-5 h-5 text-gray-400" />
-            <h2 className="text-lg font-bold">Activité Récente</h2>
+        {/* Audit Détaillé (Tableau de Résolution) */}
+        <div style={glassStyle} className="rounded-2xl overflow-hidden flex flex-col">
+          <div className="p-6 border-b border-white/5 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-black/20">
+            <h2 className="text-lg font-black uppercase tracking-widest flex items-center gap-2">
+              <Search className="w-5 h-5 text-[#84CC16]" /> Inspection des Événements
+            </h2>
+            <input 
+              type="text" 
+              placeholder="Chercher un événement ou un numéro..." 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-sm text-white focus:outline-none focus:border-[#84CC16]/50 w-full md:w-72"
+            />
           </div>
+          
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="text-xs text-gray-500 uppercase tracking-wider bg-white/5">
+              <thead className="text-[10px] text-gray-500 uppercase tracking-widest bg-white/5">
                 <tr>
-                  <th className="px-6 py-4 font-bold">Événement</th>
-                  <th className="px-6 py-4 font-bold">Solde Virtuel</th>
-                  <th className="px-6 py-4 font-bold">Ta Commission</th>
-                  <th className="px-6 py-4 font-bold text-center">KYC Wave</th>
+                  <th className="px-6 py-4">Nom & Localisation</th>
+                  <th className="px-6 py-4">Organisateur & Wave</th>
+                  <th className="px-6 py-4">Audit Financier</th>
+                  <th className="px-6 py-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
-                {recent_events.map((ev: any) => (
-                  <tr key={ev.id} className="hover:bg-white/5 transition-colors">
-                    <td className="px-6 py-4">
-                      <p className="font-bold text-white">{ev.nom}</p>
-                      <p className="text-xs text-gray-500">{ev.telephone}</p>
-                    </td>
-                    <td className="px-6 py-4 font-medium">{ev.solde_en_attente.toLocaleString()} FCFA</td>
-                    <td className="px-6 py-4 font-bold text-[#84CC16]">+{ev.commission_plateforme.toLocaleString()} FCFA</td>
-                    <td className="px-6 py-4 flex justify-center">
-                      {ev.kyc_verified ? (
-                        <ShieldCheck className="w-5 h-5 text-[#84CC16]" />
-                      ) : (
-                        <ShieldAlert className="w-5 h-5 text-[#F43F5E]" />
-                      )}
-                    </td>
-                  </tr>
+                {filteredEvents.map((ev: any) => (
+                  <React.Fragment key={ev.id}>
+                    <tr className={`hover:bg-white/5 transition-colors cursor-pointer ${expandedEvent === ev.id ? 'bg-white/5' : ''}`} onClick={() => setExpandedEvent(expandedEvent === ev.id ? null : ev.id)}>
+                      <td className="px-6 py-4">
+                        <p className="font-black text-white">{ev.nom}</p>
+                        <p className="text-xs text-gray-400">{ev.lieu}</p>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-2">
+                          <Smartphone className="w-4 h-4 text-gray-400" />
+                          <span className="font-mono">{ev.organisateur}</span>
+                        </div>
+                        <div className="flex items-center gap-2 mt-1">
+                          {ev.kyc ? <ShieldCheck className="w-4 h-4 text-[#84CC16]" /> : <ShieldAlert className="w-4 h-4 text-[#F43F5E]" />}
+                          <span className="text-xs text-gray-400">Wave: {ev.wave}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <p className="text-xs text-gray-400">Généré: <span className="text-white font-bold">{ev.revenue_total.toLocaleString()} F</span></p>
+                        <p className="text-xs text-gray-400">Séquestré: <span className="text-orange-400 font-bold">{ev.solde_virtuel.toLocaleString()} F</span></p>
+                        <p className="text-xs text-[#84CC16] font-bold mt-1">SaaS: +{ev.commission_generee.toLocaleString()} F</p>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <button className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded border border-white/10 text-xs font-bold uppercase flex items-center gap-2 ml-auto">
+                          {expandedEvent === ev.id ? <><ChevronUp className="w-4 h-4"/> Réduire</> : <><ChevronDown className="w-4 h-4"/> Détails Billets ({ev.tickets.length})</>}
+                        </button>
+                      </td>
+                    </tr>
+                    
+                    {/* Deep Dive Row (Tickets) */}
+                    {expandedEvent === ev.id && (
+                      <tr className="bg-black/40">
+                        <td colSpan={4} className="px-6 py-6 border-b border-white/5">
+                          <h4 className="text-xs font-black uppercase tracking-widest text-[#06B6D4] mb-4">Base de données des invités ({ev.nom})</h4>
+                          <div className="max-h-96 overflow-y-auto rounded-xl border border-white/10 bg-[#080711]">
+                            <table className="w-full text-xs text-left">
+                              <thead className="text-[9px] uppercase text-gray-500 bg-white/5 sticky top-0">
+                                <tr>
+                                  <th className="px-4 py-3">Réf</th>
+                                  <th className="px-4 py-3">Acheteur</th>
+                                  <th className="px-4 py-3">Contact / Réseau</th>
+                                  <th className="px-4 py-3">Achat</th>
+                                  <th className="px-4 py-3">Statut Exact</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-white/5">
+                                {ev.tickets.map((t: any) => (
+                                  <tr key={t.id} className="hover:bg-white/5">
+                                    <td className="px-4 py-3 font-mono text-gray-400">{t.reference}</td>
+                                    <td className="px-4 py-3 font-bold">{t.acheteur}</td>
+                                    <td className="px-4 py-3">
+                                      <p className="font-mono text-gray-300">{t.telephone}</p>
+                                      <p className="text-gray-500">{t.reseau}</p>
+                                    </td>
+                                    <td className="px-4 py-3">
+                                      <p>{t.categorie}</p>
+                                      <p className="font-bold text-[#84CC16]">{t.prix} F</p>
+                                    </td>
+                                    <td className="px-4 py-3">
+                                      <span className={`px-2 py-1 rounded text-[10px] font-black uppercase tracking-widest ${
+                                        t.statut === 'scanned' ? 'bg-purple-500/20 text-purple-400' : 
+                                        t.statut === 'paid' ? 'bg-[#84CC16]/20 text-[#84CC16]' : 
+                                        'bg-gray-500/20 text-gray-400'
+                                      }`}>
+                                        {t.statut}
+                                      </span>
+                                    </td>
+                                  </tr>
+                                ))}
+                                {ev.tickets.length === 0 && (
+                                  <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-500 font-medium">Aucun billet généré.</td></tr>
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
                 ))}
-                {recent_events.length === 0 && (
-                  <tr>
-                    <td colSpan={4} className="px-6 py-12 text-center text-gray-500">Aucun événement pour le moment.</td>
-                  </tr>
-                )}
               </tbody>
             </table>
           </div>
         </div>
+
       </div>
     </div>
   );
