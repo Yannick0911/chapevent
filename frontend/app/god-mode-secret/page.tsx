@@ -60,7 +60,7 @@ export default function GodModeDashboard() {
         head: [tableColumn],
         body: tableRows,
         startY: 50,
-        theme: 'dark',
+        theme: 'plain',
         styles: { fillColor: [20, 20, 20], textColor: [255, 255, 255] },
         headStyles: { fillColor: [132, 204, 22], textColor: [0, 0, 0], fontStyle: 'bold' },
         alternateRowStyles: { fillColor: [30, 30, 30] }
