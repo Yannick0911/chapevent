@@ -157,6 +157,8 @@ def get_superadmin_metrics(x_superadmin_token: str = Header(...), db: Session = 
         # Tri des tickets du plus récent au plus ancien
         ticket_details.reverse()
 
+        scans_effectues = sum(1 for t in ev_tickets if t.statut in ["scanned", "boisson_recuperee"])
+
         events_data.append({
             "id": ev.id,
             "nom": ev.nom,
@@ -167,6 +169,8 @@ def get_superadmin_metrics(x_superadmin_token: str = Header(...), db: Session = 
             "solde_virtuel": ev.solde_virtuel,
             "revenue_total": ev_revenue,
             "commission_generee": commission,
+            "scans_started": scans_effectues > 0,
+            "scans_count": scans_effectues,
             "tickets": ticket_details
         })
 
