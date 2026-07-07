@@ -102,6 +102,16 @@ async def add_csp_header(request: Request, call_next):
     response.headers["Content-Security-Policy"] = "default-src 'self'; connect-src 'self' http://localhost:8000;"
     return response
 
+import glob
+
+@app.get("/api/track/{type_lien}/{ref}")
+def register_click(type_lien: str, ref: str, request: Request, db: Session = Depends(get_db)):
+    ip = request.client.host if request.client else "unknown"
+    clic = models.ClicTracking(type_lien=type_lien, reference=ref, ip_address=ip)
+    db.add(clic)
+    db.commit()
+    return {"status": "tracked"}
+
 @app.get("/api/superadmin/metrics")
 def get_superadmin_metrics(x_superadmin_token: str = Header(...), db: Session = Depends(get_db)):
     secret_token = os.getenv("SUPERADMIN_TOKEN")
@@ -110,27 +120,23 @@ def get_superadmin_metrics(x_superadmin_token: str = Header(...), db: Session = 
 
     evenements = db.query(models.Evenement).order_by(models.Evenement.id.asc()).all()
     tickets = db.query(models.Ticket).all()
+    total_clics_prospect = db.query(models.ClicTracking).filter(models.ClicTracking.type_lien == "prospect").count()
 
     total_revenue = 0
     total_commission = 0
     tickets_by_status = {"pending": 0, "paid": 0, "scanned": 0, "boisson_recuperee": 0}
     chart_data = []
-
     events_data = []
+
     for ev in evenements:
         ev_tickets = [t for t in tickets if t.evenement_id == ev.id]
-        
-        # Calcul des revenus réels (uniquement les billets confirmés)
         ev_revenue = sum(t.categorie.prix for t in ev_tickets if t.statut in ["paid", "valide", "scanned", "boisson_recuperee"] and t.categorie)
         paid_count = len([t for t in ev_tickets if t.statut in ["paid", "valide", "scanned", "boisson_recuperee"]])
-        
-        # Commission SaaS : 5% du revenu + 100 FCFA fixe par billet vendu
         commission = (ev_revenue * 0.05) + (paid_count * 100) if ev_revenue > 0 else 0
         
         total_revenue += ev_revenue
         total_commission += commission
 
-        # Pour la courbe d'évolution (simulée via la séquence des événements)
         chart_data.append({
             "nom": ev.nom[:10] + "...",
             "revenu": ev_revenue,
@@ -142,51 +148,46 @@ def get_superadmin_metrics(x_superadmin_token: str = Header(...), db: Session = 
         for t in ev_tickets:
             if t.statut in tickets_by_status:
                 tickets_by_status[t.statut] += 1
-                
             ticket_details.append({
-                "id": t.id,
-                "reference": t.reference,
-                "acheteur": f"{t.prenom_acheteur} {t.nom_acheteur}",
-                "telephone": t.telephone_acheteur,
-                "statut": t.statut,
+                "id": t.id, "reference": t.reference, "acheteur": f"{t.prenom_acheteur} {t.nom_acheteur}",
+                "telephone": t.telephone_acheteur, "statut": t.statut,
                 "reseau": f"{t.plateforme_reseau}: {t.reseau_social}" if t.reseau_social else "N/A",
-                "categorie": t.categorie.nom if t.categorie else "Standard",
-                "prix": t.categorie.prix if t.categorie else 0
+                "categorie": t.categorie.nom if t.categorie else "Standard", "prix": t.categorie.prix if t.categorie else 0
             })
-
-        # Tri des tickets du plus récent au plus ancien
         ticket_details.reverse()
 
-        scans_effectues = sum(1 for t in ev_tickets if t.statut in ["scanned", "boisson_recuperee"])
+        lien = db.query(models.LienAcces).filter(models.LienAcces.evenement_id == ev.id).first()
+        kyc_url = None
+        clics_public = 0
+        if lien:
+            found = glob.glob(f"./kyc_uploads/{lien.token_admin}.*")
+            if found:
+                kyc_url = found[0].replace("./", "/")
+            clics_public = db.query(models.ClicTracking).filter(
+                models.ClicTracking.type_lien == "public",
+                models.ClicTracking.reference == lien.token_public
+            ).count()
 
+        scans_effectues = sum(1 for t in ev_tickets if t.statut in ["scanned", "boisson_recuperee"])
+        
         events_data.append({
-            "id": ev.id,
-            "nom": ev.nom,
-            "lieu": ev.lieu,
-            "organisateur": ev.telephone_organisateur,
-            "wave": ev.numero_wave,
-            "kyc": ev.is_kyc_verified,
-            "solde_virtuel": ev.solde_virtuel,
-            "revenue_total": ev_revenue,
-            "commission_generee": commission,
-            "scans_started": scans_effectues > 0,
-            "scans_count": scans_effectues,
+            "id": ev.id, "nom": ev.nom, "lieu": ev.lieu, "organisateur": ev.telephone_organisateur,
+            "wave": ev.numero_wave, "kyc": ev.is_kyc_verified, "solde_virtuel": ev.solde_virtuel,
+            "revenue_total": ev_revenue, "commission_generee": commission,
+            "scans_started": scans_effectues > 0, "scans_count": scans_effectues,
+            "url_affiche": ev.url_affiche, "kyc_url": kyc_url, "clics_public": clics_public,
             "tickets": ticket_details
         })
 
-    # Tri des événements du plus récent au plus ancien pour l'affichage
     events_data.reverse()
 
     return {
         "kpis": {
-            "total_events": len(evenements),
-            "total_tickets": len(tickets),
-            "total_revenue": total_revenue,
-            "total_commission": total_commission,
-            "tickets_by_status": tickets_by_status
+            "total_events": len(evenements), "total_tickets": len(tickets),
+            "total_revenue": total_revenue, "total_commission": total_commission,
+            "tickets_by_status": tickets_by_status, "total_clics_prospect": total_clics_prospect
         },
-        "chart_data": chart_data,
-        "events": events_data
+        "chart_data": chart_data, "events": events_data
     }
 
 # Inclusion des routes spécifiques aux événements
@@ -195,6 +196,9 @@ app.include_router(events.router)
 # Créer le dossier uploads s'il n'existe pas
 os.makedirs("uploads", exist_ok=True)
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+
+os.makedirs("kyc_uploads", exist_ok=True)
+app.mount("/kyc_uploads", StaticFiles(directory="kyc_uploads"), name="kyc_uploads")
 
 @app.get("/health")
 def health_check():

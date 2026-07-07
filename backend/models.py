@@ -3,7 +3,8 @@ Définition des modèles de la base de données SQLAlchemy.
 Chaque classe représente une table dans la base de données PostgreSQL.
 """
 import uuid
-from sqlalchemy import Column, Integer, String, Date, Time, Text, ForeignKey, JSON, Boolean, Float
+import datetime
+from sqlalchemy import Column, Integer, String, Date, Time, Text, ForeignKey, JSON, Boolean, Float, DateTime
 from sqlalchemy.orm import relationship
 from database import Base
 
@@ -119,3 +120,11 @@ class Avis(Base):
     commentaire = Column(Text, nullable=True)
 
     evenement = relationship("Evenement", back_populates="avis")
+
+class ClicTracking(Base):
+    __tablename__ = "clic_tracking"
+    id = Column(Integer, primary_key=True, index=True)
+    type_lien = Column(String, index=True) # ex: "prospect", "public"
+    reference = Column(String, index=True)
+    ip_address = Column(String, nullable=True)
+    date_clic = Column(DateTime, default=datetime.datetime.utcnow)
