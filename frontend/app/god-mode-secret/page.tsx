@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { Lock, Activity, Users, DollarSign, Database, ChevronDown, ChevronUp, Search, ShieldCheck, ShieldAlert, Loader2, Smartphone, Hash, FileDown, MousePointerClick, Radio } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import jsPDF from 'jspdf';
