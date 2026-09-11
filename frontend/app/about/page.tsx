@@ -77,7 +77,7 @@ export default function AboutPage() {
       {/* Hero avec Ref pour le parallaxe et le fade out */}
       <div ref={heroRef} className="text-center mb-10 relative z-10 will-change-transform">
         <h1 className="text-4xl font-display font-black uppercase tracking-tight leading-tight">
-          L'Événementiel <br/><span className="text-transparent bg-clip-text bg-gradient-to-r from-[#84CC16] to-[#F43F5E]">Sans Friction</span>
+          L'Événementiel <br/><span className="text-[#84CC16]">Sans Friction</span>
         </h1>
         <p className="text-[#84CC16] text-xs mt-3 uppercase tracking-widest font-bold">Pensé et développé à Abidjan</p>
       </div>
@@ -122,7 +122,7 @@ export default function AboutPage() {
       <h2 className="text-2xl font-display font-black uppercase text-center my-10 text-white relative z-10">Tutoriel Détaillé</h2>
 
       <div className="relative z-10 space-y-10">
-        <div style={glassStyle} className="rounded-3xl p-6 border-l-4 border-l-[#84CC16] sticky top-8 shadow-2xl">
+        <div style={glassStyle} className="rounded-3xl p-6 border border-[#84CC16]/40 sticky top-8 shadow-2xl">
           <div className="flex items-center gap-3 mb-6 border-b border-white/5 pb-4">
             <div className="p-2 bg-[#84CC16]/10 rounded-xl"><Activity className="h-5 w-5 text-[#84CC16]" /></div>
             <h3 className="text-md font-bold uppercase text-white">L'Organisateur</h3>
@@ -143,7 +143,7 @@ export default function AboutPage() {
           </div>
         </div>
 
-        <div style={glassStyle} className="rounded-3xl p-6 border-l-4 border-l-[#06B6D4] sticky top-12 shadow-2xl">
+        <div style={glassStyle} className="rounded-3xl p-6 border border-[#06B6D4]/40 sticky top-12 shadow-2xl">
           <div className="flex items-center gap-3 mb-6 border-b border-white/5 pb-4">
             <div className="p-2 bg-[#06B6D4]/10 rounded-xl"><Smartphone className="h-5 w-5 text-[#06B6D4]" /></div>
             <h3 className="text-md font-bold uppercase text-white">L'Invité</h3>
@@ -164,7 +164,7 @@ export default function AboutPage() {
           </div>
         </div>
 
-        <div style={glassStyle} className="rounded-3xl p-6 border-l-4 border-l-[#F43F5E] sticky top-16 shadow-2xl mb-10">
+        <div style={glassStyle} className="rounded-3xl p-6 border border-[#F43F5E]/40 sticky top-16 shadow-2xl mb-10">
           <div className="flex items-center gap-3 mb-6 border-b border-white/5 pb-4">
             <div className="p-2 bg-[#F43F5E]/10 rounded-xl"><ShieldCheck className="h-5 w-5 text-[#F43F5E]" /></div>
             <h3 className="text-md font-bold uppercase text-white">Le Portier</h3>

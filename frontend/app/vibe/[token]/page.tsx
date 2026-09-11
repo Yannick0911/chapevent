@@ -438,7 +438,7 @@ export default function PublicVibePage() {
     return (
       <div className="max-w-md mx-auto min-h-screen bg-[#080711] flex items-center justify-center text-white">
         <div className="text-center space-y-2">
-          <Zap className="h-10 w-10 text-[#84CC16] animate-bounce mx-auto" />
+          <Zap className="h-10 w-10 text-[#84CC16] animate-pulse mx-auto" />
           <p className="text-xs text-gray-400 uppercase tracking-widest">Connexion à la vibe...</p>
         </div>
       </div>
@@ -685,7 +685,7 @@ export default function PublicVibePage() {
                       <button
                         type="button"
                         onClick={() => setPlateformeReseau("snapchat")}
-                        className={`p-2 rounded-lg transition-colors ${plateformeReseau === "snapchat" ? "bg-yellow-400 text-black" : "text-gray-500 hover:text-white"}`}
+                        className={`p-2 rounded-lg transition-colors ${plateformeReseau === "snapchat" ? "bg-yellow-400 text-black" : "text-white/50 hover:text-white"}`}
                       >
                         <Ghost className="h-4 w-4" />
                       </button>

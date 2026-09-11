@@ -88,7 +88,7 @@ export default function AdminDashboard({ params }: { params: { token: string } }
         <div className="lg:col-span-2 space-y-6">
           {/* Stats Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 dashboard-item">
-            <div className="glass p-5 rounded-2xl border-l-4 border-l-primary">
+            <div className="glass p-5 rounded-2xl border border-primary/40">
               <div className="flex justify-between items-start mb-2">
                 <p className="text-gray-400 text-sm">Tickets Vendus</p>
                 <Ticket className="h-5 w-5 text-primary" />
@@ -96,7 +96,7 @@ export default function AdminDashboard({ params }: { params: { token: string } }
               <h3 className="text-3xl font-bold">{stats.ticketsSold} <span className="text-sm text-gray-500 font-normal">/ {stats.jaugeMax}</span></h3>
             </div>
             
-            <div className="glass p-5 rounded-2xl border-l-4 border-l-green-400">
+            <div className="glass p-5 rounded-2xl border border-green-400/40">
               <div className="flex justify-between items-start mb-2">
                 <p className="text-gray-400 text-sm">Revenus (FCFA)</p>
                 <DollarSign className="h-5 w-5 text-green-400" />
@@ -104,7 +104,7 @@ export default function AdminDashboard({ params }: { params: { token: string } }
               <h3 className="text-3xl font-bold">{stats.revenue.toLocaleString('fr-FR')}</h3>
             </div>
 
-            <div className="glass p-5 rounded-2xl border-l-4 border-l-blue-400">
+            <div className="glass p-5 rounded-2xl border border-blue-400/40">
               <div className="flex justify-between items-start mb-2">
                 <p className="text-gray-400 text-sm">Scannés</p>
                 <UserCheck className="h-5 w-5 text-blue-400" />
@@ -157,9 +157,11 @@ export default function AdminDashboard({ params }: { params: { token: string } }
                       <td className="py-4 font-medium">{guest.name}</td>
                       <td className="py-4 text-gray-400 text-sm">{guest.ticketId}</td>
                       <td className="py-4">
-                        <span className={`px-2 py-1 rounded-md text-xs font-medium ${guest.status === 'scanned' ? 'bg-green-400/10 text-green-400' : 'bg-white/10 text-gray-300'}`}>
-                          {guest.status === 'scanned' ? 'Présent' : 'En attente'}
-                        </span>
+                        {guest.status === 'scanned' ? (
+                          <span className="px-2 py-1 rounded-md text-xs font-medium bg-green-400/10 text-green-400">Présent</span>
+                        ) : (
+                          <span className="px-2 py-1 rounded-md text-xs font-medium bg-white/10 text-gray-300">En attente</span>
+                        )}
                       </td>
                       <td className="py-4 text-right text-sm text-gray-400">{guest.time}</td>
                     </tr>

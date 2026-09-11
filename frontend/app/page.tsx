@@ -667,7 +667,7 @@ export default function Home() {
           <div className="absolute bottom-[-10%] right-[-10%] w-[35%] h-[35%] bg-[#F43F5E]/10 rounded-full blur-[100px] pointer-events-none" />
           <div ref={logoRef} className="text-center relative z-10">
             <h1 className="text-6xl md:text-8xl font-bold tracking-tight mb-2 font-display text-white">
-              Chap<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#84CC16] to-[#F43F5E]">Event</span>
+              Chap<span className="text-[#84CC16]">Event</span>
             </h1>
             <p className="text-gray-400 text-sm tracking-widest uppercase">Zéro friction. Que de la vibe.</p>
           </div>
@@ -801,7 +801,7 @@ export default function Home() {
           <div className="text-center my-4 animate-item relative inline-flex items-center justify-center w-full max-w-[300px] mx-auto">
             <div className="text-center">
               <h1 className="text-4xl font-display font-black tracking-tight mb-1 uppercase text-white">
-                Chap<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#84CC16] to-[#F43F5E]">Event</span>
+                Chap<span className="text-[#84CC16]">Event</span>
               </h1>
               <p className="text-gray-400 text-xs tracking-wide">La billetterie flash sans friction d'Abidjan.</p>
             </div>
@@ -1072,7 +1072,7 @@ export default function Home() {
                                 transform: isSel ? `scale(1.05) rotate(${rot}deg)` : 'scale(1) rotate(0deg)',
                                 borderColor: isSel ? '#84CC16' : 'rgba(255,255,255,0.1)',
                                 boxShadow: isSel ? '0 0 15px rgba(132, 204, 22, 0.4)' : 'none',
-                                transition: 'all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)'
+                                transition: 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)'
                               }}
                               className="text-[10px] bg-white/5 border border-transparent px-2.5 py-1 rounded-full text-gray-300 font-medium"
                             >
@@ -1500,7 +1500,7 @@ export default function Home() {
               </div>
             </form>
           ) : (
-            <div className="glass rounded-3xl p-8 space-y-8 text-center border-l-4 border-l-[#84CC16] success-animate flex-1 flex flex-col justify-center">
+            <div className="glass rounded-3xl p-8 space-y-8 text-center border border-[#84CC16]/40 success-animate flex-1 flex flex-col justify-center">
               <div className="w-20 h-20 bg-[#84CC16]/10 rounded-full flex items-center justify-center mx-auto mb-6 success-animate shadow-[0_0_20px_rgba(132,204,22,0.2)]">
                 <CheckCircle2 className="h-10 w-10 text-[#84CC16]" />
               </div>
