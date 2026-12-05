@@ -14,7 +14,7 @@ développement ; cibles de production Render (backend/DB) et Netlify
 
 **Décision produit centrale** (`Rules.md`) : micro-SaaS de billetterie
 flash et de cagnottes événementielles, PWA mobile-first ciblant la vie
-nocturne à Abidjan. Zéro friction organisateur — pas de compte classique,
+nocturne à Abidjan. Zéro friction organisateur - pas de compte classique,
 liens magiques à token unique. Paiement Mobile Money via CinetPay.
 Direction artistique imposée : dark mode profond, néon violet/vert lime,
 glassmorphism, pas de scroll infini.
@@ -23,14 +23,14 @@ glassmorphism, pas de scroll infini.
 
 - Backend structuré en routers/services/schemas avec tests (`backend/tests`).
 - Intégration WhatsApp présente au niveau racine (`connect_whatsapp.py`,
-  `disconnect_whatsapp.py`, `qr.png`) — suggère un canal de notification ou
+  `disconnect_whatsapp.py`, `qr.png`) - suggère un canal de notification ou
   de scan lié à WhatsApp en plus du flux billetterie principal.
 - `docker-compose.prod.yml` distinct du compose de dev existe déjà, signe
   d'une réflexion de déploiement déjà entamée.
 
 ## En cours
 
-Rien de spécifique identifié comme en cours au moment de la rédaction —
+Rien de spécifique identifié comme en cours au moment de la rédaction -
 à mettre à jour à la prochaine session de travail sur ce projet.
 
 ## Bloquant / en attente d'une décision utilisateur
