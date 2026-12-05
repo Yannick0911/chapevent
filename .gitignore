@@ -6,3 +6,10 @@ __pycache__/
 *.pyc
 node_modules/
 frontend/.next/
+videos/
+qa-screenshots/
+*.migre
+frontend/.next-root-owned-backup/
+frontend/node_modules/
+.venv/
+.next/
