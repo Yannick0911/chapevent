@@ -1,4 +1,4 @@
-# ChapEvent — Flash Ticketing & Event Crowdfunding PWA
+# ChapEvent | Flash Ticketing & Event Crowdfunding PWA
 
 ![Next.js](https://img.shields.io/badge/Next.js-App_Router-000000?style=flat-square&logo=nextdotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
@@ -31,7 +31,7 @@ flowchart TD
 - **Zero-Friction Mobile-First UX**: Engineered specifically for mobile networks and touch ergonomics, enhanced with subtle GSAP micro-interactions.
 - **End-to-End QR Lifecycle**: Client-side QR rendering (`qrcode.react`) paired with real-time camera scanning (`html5-qrcode`) and single-use check-in verification to prevent duplicate entries.
 - **West African Payment Readiness**: Designed around local payment flows (Mobile Money: Wave, Orange Money, MTN MoMo, Djamo) and ARTCI/GDPR privacy standards.
-- **100% Software Architecture**: Zero hardware lock-in — any smartphone browser acts as a door scanner.
+- **100% Software Architecture**: Zero hardware lock-in | any smartphone browser acts as a door scanner.
 
 ---
 
@@ -72,4 +72,4 @@ npm run dev
 
 ## Author
 
-Built by **Yannick Sica** — Full-Stack Engineer & AI-Native Solo Builder (Abidjan, Côte d'Ivoire).
+Built by **Yannick Sica** | Full-Stack Engineer & AI-Native Solo Builder (Abidjan, Côte d'Ivoire).
